@@ -19,7 +19,7 @@ import {
 import { ACTION_VIEW } from "../../utils/expenseUiPatterns.js";
 import SaleDeliveryBadge from "./SaleDeliveryBadge.jsx";
 
-function buildSalesColumns(navigate, showDeliveryColumn) {
+function buildSalesColumns(navigate, showDeliveryColumn, showNetIncome) {
   const columns = [
     {
       header: "Fecha",
@@ -65,7 +65,10 @@ function buildSalesColumns(navigate, showDeliveryColumn) {
     {
       header: "Pendiente",
       accessorFn: (row) => row.salePendingAmount ?? "",
-      cell: ({ getValue }) => {
+      cell: ({ getValue, row }) => {
+        if (row.original.saleCancelledAt) {
+          return <span className="font-semibold text-red-800">Anulada</span>;
+        }
         const value = getValue();
         const formatted =
           typeof value === "number"
@@ -83,7 +86,7 @@ function buildSalesColumns(navigate, showDeliveryColumn) {
   if (showDeliveryColumn) {
     columns.push({
       header: "Entrega",
-      accessorFn: (row) => row.saleDeliveryStatus ?? "",
+      accessorFn: (row) => row.saleCancelledAt ? "" : row.saleDeliveryStatus ?? "",
       cell: ({ getValue }) => {
         const status = getValue();
         if (!status) {
@@ -91,6 +94,14 @@ function buildSalesColumns(navigate, showDeliveryColumn) {
         }
         return <SaleDeliveryBadge status={status} />;
       },
+    });
+  }
+
+  if (showNetIncome) {
+    columns.push({
+      header: "Ingreso neto del día",
+      accessorFn: (row) => row.netIncome ?? 0,
+      cell: ({ getValue }) => getValue().toLocaleString("es-CL", { style: "currency", currency: "CLP" }),
     });
   }
 
@@ -142,8 +153,14 @@ const DELIVERY_FILTER_OPTIONS = [
   { id: "delivered", label: "Entregados" },
 ];
 
+/**
+ * @typedef {object} SalesTableRow
+ * @property {string} saleId
+ * @property {string|null} [saleCancelledAt]
+ * @property {string|null} [saleDeliveryStatus]
+ */
 export default function SalesTable({
-  data = [],
+  data = /** @type {SalesTableRow[]} */ ([]),
   isLoading = false,
   sectionTitle = "Listado de ventas",
   searchPlaceholder = "Buscar por cliente, número...",
@@ -151,6 +168,7 @@ export default function SalesTable({
   emptyHint,
   showSearch = true,
   showDeliveryColumn = false,
+  showNetIncome = false,
   deliveryFilter = "all",
   onDeliveryFilterChange,
   searchValue,
@@ -167,8 +185,8 @@ export default function SalesTable({
   const globalFilter = isServerSearch ? (searchValue ?? "") : localFilter;
   const setGlobalFilter = isServerSearch ? onSearchChange : setLocalFilter;
   const columns = useMemo(
-    () => buildSalesColumns(navigate, showDeliveryColumn),
-    [navigate, showDeliveryColumn],
+    () => buildSalesColumns(navigate, showDeliveryColumn, showNetIncome),
+    [navigate, showDeliveryColumn, showNetIncome],
   );
 
   const table = useReactTable({

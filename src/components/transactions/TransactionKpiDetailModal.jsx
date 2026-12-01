@@ -123,6 +123,19 @@ function LedgerMovementsTable({ rows, loading, onViewTransaction, emptyTitle }) 
     );
 }
 
+function cashSaleLink(row) {
+    if (!row.saleId) return null;
+    return (
+        <Link
+            to={`/sales/view/${row.saleId}`}
+            className={ACTION_VIEW}
+            aria-label="Ver venta"
+        >
+            <FaEye />
+        </Link>
+    );
+}
+
 function CashOriginTable({ title, rows, amountClass, linkBuilder }) {
     return (
         <ExpenseTableCard
@@ -321,23 +334,14 @@ export default function TransactionKpiDetailModal({
                                             title="Entradas en efectivo"
                                             rows={cashDetail?.payments ?? []}
                                             amountClass="text-emerald-600"
-                                            linkBuilder={(row) =>
-                                                row.saleId ? (
-                                                    <Link
-                                                        to={`/sales/view/${row.saleId}`}
-                                                        className={ACTION_VIEW}
-                                                        title="Ver venta"
-                                                    >
-                                                        <FaEye />
-                                                    </Link>
-                                                ) : null
-                                            }
+                                            linkBuilder={cashSaleLink}
                                         />
 
                                         <CashOriginTable
                                             title="Salidas en efectivo"
                                             rows={cashDetail?.expenses ?? []}
                                             amountClass="text-red-600"
+                                            linkBuilder={cashSaleLink}
                                         />
                                     </>
                                 )

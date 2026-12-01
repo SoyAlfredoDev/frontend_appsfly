@@ -23,7 +23,7 @@ const STATUS_STYLES = {
     VOID: "bg-gray-100 text-gray-500 border-gray-200",
 };
 
-export default function SalePurchaseCertificatesSection({ saleId, onChanged }) {
+export default function SalePurchaseCertificatesSection({ saleId, onChanged, readOnly = false }) {
     const toast = useToast();
     const receiptBusiness = useReceiptBusiness();
     const [certificates, setCertificates] = useState([]);
@@ -79,14 +79,14 @@ export default function SalePurchaseCertificatesSection({ saleId, onChanged }) {
                     <h5 className="font-bold text-gray-800 text-sm uppercase flex items-center gap-2">
                         <FaFileMedical className="text-teal-600" /> Certificados de Compra
                     </h5>
-                    <button
+                    {!readOnly && <button
                         type="button"
                         onClick={handleCreate}
                         disabled={isCreating}
                         className={PRIMARY_BTN}
                     >
                         <FaPlus /> {isCreating ? "Creando..." : "Nuevo certificado"}
-                    </button>
+                    </button>}
                 </div>
 
                 <div className="overflow-x-auto">
@@ -156,14 +156,14 @@ export default function SalePurchaseCertificatesSection({ saleId, onChanged }) {
                                         </td>
                                         <td className="px-4 py-3">
                                             <div className="flex items-center gap-2">
-                                                <button
+                                                {!readOnly && <button
                                                     type="button"
                                                     onClick={() => setEditing(cert)}
                                                     className="p-1.5 text-amber-600 hover:bg-amber-50 rounded"
                                                     title={cert.certificateStatus === "DRAFT" ? "Editar" : "Ver / reimprimir"}
                                                 >
                                                     <FaEdit className="text-xs" />
-                                                </button>
+                                                </button>}
                                                 {(cert.certificateStatus === "ISSUED" || cert.certificateStatus === "DRAFT") && (
                                                     <PDFDownloadLink
                                                         document={

@@ -6,7 +6,7 @@ import GenerateWorkOrdersModal from "../modals/GenerateWorkOrdersModal.jsx";
 import WorkOrderStatusBadge from "../optics/WorkOrderStatusBadge.jsx";
 import { PRIMARY_BTN } from "../../utils/expenseUiPatterns.js";
 
-export default function SaleWorkOrdersSection({ saleId, customerId, saleDetails = [], onChanged }) {
+export default function SaleWorkOrdersSection({ saleId, customerId, saleDetails = [], onChanged, readOnly = false }) {
     const [workOrders, setWorkOrders] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isGenerateOpen, setIsGenerateOpen] = useState(false);
@@ -40,7 +40,7 @@ export default function SaleWorkOrdersSection({ saleId, customerId, saleDetails 
                 <h5 className="font-bold text-gray-800 text-sm uppercase flex items-center gap-2">
                     <FaClipboardList /> Órdenes de Trabajo (Óptica)
                 </h5>
-                {hasProductLines && (
+                {hasProductLines && !readOnly && (
                     <button
                         type="button"
                         onClick={() => setIsGenerateOpen(true)}

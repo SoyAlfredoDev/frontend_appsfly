@@ -343,7 +343,7 @@ function ReportPreviewTable({ reportData }) {
                 {reportData.rows.map((row) => (
                     <tr key={`${row.movementType}-${row.id}`} className={TR_ROW}>
                         <td className={TD}>
-                            <span className={row.movementType === "ENTRADA" ? "text-primary font-medium" : "text-amber-600 font-medium"}>
+                            <span className={row.movementType === "SALIDA" ? "text-amber-600 font-medium" : "text-primary font-medium"}>
                                 {row.movementType}
                             </span>
                         </td>
@@ -351,7 +351,7 @@ function ReportPreviewTable({ reportData }) {
                         <td className={TD}>{row.documentNumber}</td>
                         <td className={TD}>{row.productName}</td>
                         <td className={TD}>{row.quantity}</td>
-                        <td className={TD_AMOUNT}>{formatCurrency(row.total)}</td>
+                        <td className={TD_AMOUNT}>{row.total == null ? "—" : formatCurrency(row.total)}</td>
                     </tr>
                 ))}
             </tbody>
@@ -1119,6 +1119,11 @@ export default function ReportsPage() {
                             </div>
                         ) : showPreview ? (
                             <div className="space-y-4">
+                                {reportData.reportType === "monthly-sales" && reportData.summary.cancelledCount > 0 && (
+                                    <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                                        Anulaciones registradas en el mes {reportData.summary.cancelledCount} · {formatCurrency(reportData.summary.cancelledTotal)}
+                                    </p>
+                                )}
                                 {previewStale && (
                                     <div className="rounded-lg border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-800">
                                         Los filtros cambiaron. Presiona <strong>Ver reporte</strong> para actualizar la vista previa.

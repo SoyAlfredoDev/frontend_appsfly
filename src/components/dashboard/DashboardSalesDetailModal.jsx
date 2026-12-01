@@ -121,6 +121,7 @@ export default function DashboardSalesDetailModal({
                 data={sales}
                 isLoading={loading}
                 sectionTitle="Detalle de ventas"
+                showNetIncome={filterView === "todayIncome"}
                 emptyTitle="No hay ventas para este periodo."
                 className="shadow-sm"
                 disableAnimation

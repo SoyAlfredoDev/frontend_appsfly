@@ -14,6 +14,8 @@ async function mockBusiness(
     saleTotal: 30000,
     saleTotalPayments: 10000,
     salePendingAmount: 20000,
+    saleCancelledAt: null as string | null,
+    saleCancellationReason: '',
     customerPendingAmount: 20000,
     customer,
   }
@@ -54,6 +56,7 @@ async function mockBusiness(
   const paymentRows = [
     { paymentId: 'payment-1', paymentMethod: '2', paymentAmount: 10000, createdAt: sale.createdAt },
   ]
+  let refundedAt: string | null = null
   await page.addInitScript(() => localStorage.setItem('token', 'qa-business-session'))
   await page.route('**/api/**', async (route) => {
     const path = new URL(route.request().url()).pathname.replace(/^\/api/, '')
@@ -163,6 +166,27 @@ async function mockBusiness(
         totalPending: sale.salePendingAmount,
         pagination: { total: Number(sale.salePendingAmount > 0), pages: 1 },
       }
+    } else if (path === '/sales/sale-a/cancellation') {
+      if (route.request().method() === 'POST') {
+        expect(route.request().postDataJSON()).toEqual({ reason: 'Venta duplicada', restock: {} })
+        sale.saleCancelledAt = new Date().toISOString()
+        sale.saleCancellationReason = 'Venta duplicada'
+        sale.salePendingAmount = 0
+        data = { saleCancelledAt: sale.saleCancelledAt }
+      } else {
+        data = {
+          cancelledAt: sale.saleCancelledAt,
+          pending: sale.salePendingAmount,
+          products: [],
+          payments: paymentRows.map((payment) => ({ ...payment, refundedAt })),
+          blockReason: null,
+          taxDocument: null,
+        }
+      }
+    } else if (path === '/sales/sale-a/refunds') {
+      expect(route.request().postDataJSON()).toEqual({ paymentId: 'payment-1' })
+      refundedAt = new Date().toISOString()
+      data = { refundedAt }
     } else if (path === '/sales/sale-a') data = sale
     else if (path === '/saleDetails/sale-a') data = []
     else if (path === '/payments/sale-a') data = paymentRows
@@ -457,4 +481,24 @@ test('abre el formulario con el RUT validado si la búsqueda no encuentra client
   await dialog.getByRole('button', { name: 'Crear Cliente' }).click()
   await expect(dialog).not.toBeVisible()
   await expect(page.getByText('Sofía QA', { exact: true }).filter({ visible: true })).toBeVisible()
+})
+
+test('anula la venta y registra el abono devuelto desde la ficha', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await mockBusiness(page, 'general')
+  await page.goto('/sales/view/sale-a')
+  await page.getByRole('button', { name: 'Anular venta' }).click()
+  const cancellation = page.getByRole('dialog', { name: 'Anular venta' })
+  await expect(cancellation.getByText(/cuentas por cobrar/)).toBeVisible()
+  await cancellation.getByLabel('Motivo de anulación').fill('Venta duplicada')
+  await cancellation.getByRole('button', { name: 'Confirmar anulación' }).click()
+  await expect(page.getByRole('region', { name: 'Registro de anulación' })).toContainText(
+    'Venta duplicada',
+  )
+  await expect(page.getByRole('button', { name: 'Abonar' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Ver devoluciones' }).click()
+  const refunds = page.getByRole('dialog', { name: 'Devoluciones de la venta' })
+  await refunds.getByLabel('Abono ya devuelto').selectOption('payment-1')
+  await refunds.getByRole('button', { name: 'Registrar devolución' }).click()
+  await expect(refunds.getByText(/Devuelto el/)).toBeVisible()
 })

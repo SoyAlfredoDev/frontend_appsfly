@@ -113,6 +113,30 @@ describe('PageDailySales', () => {
     toast.info.mockReset()
   })
 
+  it('shows the saved sales balance even when gross receipts include cancelled sales', async () => {
+    const row = closure('2026-10-08', 'adjusted')
+    axiosGet.mockResolvedValue({
+      data: [
+        {
+          ...row,
+          dailySalesTotalSales: 0,
+          dailySalesTotalIncome: 30000,
+          dailySalesDetailIncome: { ...row.dailySalesDetailIncome, pendingSalesBalance: 0 },
+        },
+      ],
+    })
+
+    render(
+      <MemoryRouter>
+        <PageDailySales />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('cell', { name: '$30.000' })).toBeInTheDocument()
+    expect(screen.getAllByRole('cell', { name: '$0' })).toHaveLength(2)
+    expect(screen.queryByRole('cell', { name: /-.*30.000/ })).not.toBeInTheDocument()
+  })
+
   it('keeps the history visible after a successful daily close', async () => {
     const user = userEvent.setup()
     axiosGet.mockResolvedValueOnce({

@@ -146,9 +146,9 @@ export default function UsersDashboardPage() {
           title="Ingresos del Día"
           icon={<FaChartLine />}
           value={isTenantAdmin ? dayIncome : daySales}
-          footer={isTenantAdmin ? "Cobros registrados hoy · Ver detalle" : "Ingresos de hoy · Ver detalle"}
+          footer={isTenantAdmin ? "Cobros menos devoluciones · Ver detalle" : "Ingresos de hoy · Ver detalle"}
           loading={loading}
-          onClick={() => openSalesDetail("dayIncome")}
+          onClick={() => openSalesDetail(isTenantAdmin ? "dayIncome" : "daySales")}
         />
         <KpiComponent
           title="Ventas del Mes"
@@ -270,7 +270,7 @@ const DASHBOARD_SALES_VIEWS = {
   },
   dayIncome: {
     title: "Ingresos del día",
-    subtitle: "Ventas de hoy que generaron ingresos",
+    subtitle: "Cobros y devoluciones registrados hoy",
     filterView: "todayIncome",
   },
   monthSales: {

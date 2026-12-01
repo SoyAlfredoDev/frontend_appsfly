@@ -120,7 +120,9 @@ export default function PublicSaleReceiptPage() {
                             <p className="text-sm text-slate-600 mt-1">Fecha: {receipt.saleDate}</p>
                             <p className="text-sm text-slate-600">Cliente: {receipt.customerName}</p>
                         </div>
-                        <PDFDownloadLink
+                        {receipt.cancelledAt ? (
+                            <span className="self-start rounded-full bg-red-100 px-3 py-1 text-sm font-semibold text-red-800">Venta anulada</span>
+                        ) : <PDFDownloadLink
                             document={
                                 <SimpleTestPDFContent
                                     sale={pdfData.sale}
@@ -140,7 +142,7 @@ export default function PublicSaleReceiptPage() {
                                     {loading ? "Generando…" : "Descargar PDF"}
                                 </button>
                             )}
-                        </PDFDownloadLink>
+                        </PDFDownloadLink>}
                     </div>
 
                     <div className="overflow-x-auto rounded-xl border border-slate-100">

@@ -133,8 +133,9 @@ export default function ViewDailySalePage() {
     };
   }, [hourlySales]);
 
+  const salesPaid = Math.max(0, (totals?.sales ?? 0) - (totals?.pending ?? 0));
   const paidPercent =
-    totals?.sales > 0 ? Math.min(100, Math.round((totals.income / totals.sales) * 100)) : 0;
+    totals?.sales > 0 ? Math.min(100, Math.round((salesPaid / totals.sales) * 100)) : 0;
 
   const chartOptions = {
     responsive: true,
@@ -254,6 +255,16 @@ export default function ViewDailySalePage() {
             <div>
               <p className={KPI_LABEL}>Total abonado</p>
               <p className={KPI_VALUE}>{formatMoney(totals?.income)}</p>
+              {totals?.refunds > 0 && (
+                <p className="text-xs text-slate-700">
+                  Devuelto {formatMoney(totals.refunds)} · Neto {formatMoney(totals.netIncome)}
+                </p>
+              )}
+              {totals?.cancelledCount > 0 && (
+                <p className="text-xs text-slate-700">
+                  Anulaciones del día {totals.cancelledCount} · {formatMoney(totals.cancelledTotal)}
+                </p>
+              )}
             </div>
           </div>
           <div className={KPI_CARD}>
@@ -305,7 +316,7 @@ export default function ViewDailySalePage() {
         <Motion.div variants={itemVariants} className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
           <div className="flex justify-between items-end mb-2">
             <div>
-              <p className="text-sm font-semibold text-gray-800">Recaudación del día</p>
+              <p className="text-sm font-semibold text-gray-800">Cobranza de las ventas del día</p>
               <p className="text-xs text-gray-500 mt-0.5">{paidPercent}% del total vendido fue abonado</p>
             </div>
             <span className="text-sm font-bold text-primary">{paidPercent}%</span>
@@ -319,7 +330,7 @@ export default function ViewDailySalePage() {
             />
           </div>
           <div className="flex justify-between mt-2 text-xs text-gray-500">
-            <span>Abonado: {formatMoney(totals?.income)}</span>
+            <span>Abonado: {formatMoney(salesPaid)}</span>
             <span>Pendiente: {formatMoney(totals?.pending)}</span>
           </div>
         </Motion.div>

@@ -61,6 +61,27 @@ describe('ViewDailySalePage', () => {
     expect(screen.getByRole('heading', { name: 'Detalle de Cierre Diario' })).toBeInTheDocument()
   })
 
+  it('keeps gross receipts and refunds separate from collection of the sales of the day', async () => {
+    getDailySaleDetail.mockResolvedValue({
+      data: {
+        ...detail,
+        totals: { sales: 12000, income: 30000, refunds: 30000, netIncome: 0, pending: 12000 },
+      },
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/sales/dailySales/view/c1']}>
+        <Routes>
+          <Route path="/sales/dailySales/view/:id" element={<ViewDailySalePage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText(/Devuelto.*30.000.*Neto.*\$0/)).toBeInTheDocument()
+    expect(screen.getByText('0% del total vendido fue abonado')).toBeInTheDocument()
+    expect(screen.getByText(/Pendiente.*12.000/)).toBeInTheDocument()
+  })
+
   it('shows the day when it arrives as an ISO timestamp and skips broken sales', async () => {
     getDailySaleDetail.mockResolvedValue({
       data: {

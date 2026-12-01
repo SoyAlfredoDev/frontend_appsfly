@@ -7,6 +7,7 @@ export const PAYMENT_METHODS = [
 
 export const TRANSACTION_TYPE_LABELS = {
     PAYMENT: "Pago (venta)",
+    SALE_REFUND: "Devolución de venta",
     EXPENSE: "Gasto",
     PURCHASE: "Compra",
     PURCHASE_CANCEL: "Anulación compra",

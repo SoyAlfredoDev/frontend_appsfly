@@ -17,10 +17,12 @@ import { useToast } from '../../context/ToastContext.jsx'
 import { IconPrinter } from "../../components/IconComponent.jsx"
 import { PDFDownloadLink } from '@react-pdf/renderer'
 import SimpleTestPDFContent from '../../components/Printables/SimpleTestPDF.jsx'
+import SaleCancellationDialog from "../../components/sales/SaleCancellationDialog";
 import SaleDeliveryBadge from '../../components/sales/SaleDeliveryBadge.jsx'
 import SaleWorkOrdersSection from '../../components/sales/SaleWorkOrdersSection.jsx'
 import SalePurchaseCertificatesSection from '../../components/sales/SalePurchaseCertificatesSection.jsx'
 import { isDeliveryControlEnabled } from '../../utils/businessReceiptSettings.js'
+import { formatBusinessDateTime } from "../../utils/businessTime.js";
 import { isOpticsBusiness } from '../../utils/businessModality.js'
 import { getWorkOrdersBySaleId } from '../../api/workOrders.js'
 import { motion as Motion, AnimatePresence } from "framer-motion";
@@ -69,6 +71,8 @@ export default function ViewSalePage() {
     const [editPrices, setEditPrices] = useState({});
     const [editPayments, setEditPayments] = useState([]);
     const [savingSale, setSavingSale] = useState(false);
+    const [showCancellation, setShowCancellation] = useState(false);
+    const isCancelled = Boolean(sale.saleCancelledAt);
 
     const DOCUMENT_LABELS = {
         RECEIPT: "Comprobante de venta",
@@ -379,6 +383,22 @@ export default function ViewSalePage() {
         }
     };
 
+    const applyCancellation = (result) => {
+        const saleId = sale.saleId;
+        setSale((current) =>
+            current.saleId === saleId
+                ? { ...current, ...result, salePendingAmount: 0 }
+                : current,
+        );
+        if (result.saleCancellationReason === undefined) {
+            getSaleById(saleId).then(({ data }) => {
+                if (data.saleCancelledAt) {
+                    setSale((current) => current.saleId === saleId ? { ...current, ...data } : current);
+                }
+            }).catch((error) => console.error("No se pudieron actualizar los datos de la anulación.", error));
+        }
+    };
+
     // Helper to format currency
     const formatCurrency = (amount) => {
         return amount?.toLocaleString('es-CL', { style: 'currency', currency: 'CLP' }) || '$0';
@@ -414,7 +434,9 @@ export default function ViewSalePage() {
                                 <span className="bg-emerald-100 text-emerald-800 text-sm font-medium px-2.5 py-0.5 rounded-full">
                                     #{sale?.saleNumber}
                                 </span>
-                                {showDeliverySection && (
+                                {isCancelled ? (
+                                    <span className="rounded-full bg-red-100 px-3 py-1 text-sm text-red-800">Anulada</span>
+                                ) : showDeliverySection && (
                                     <SaleDeliveryBadge status={effectiveDeliveryStatus} className="text-xs" />
                                 )}
                             </h1>
@@ -425,13 +447,19 @@ export default function ViewSalePage() {
                                 <FaArrowLeft /> Volver
                             </Link>
 
-                            {!isLoading && isTenantAdmin && sale.editability && !sale.editability.allowed && (
+                            {!isLoading && !loadFailed && isTenantAdmin && sale.saleId && !editingSale && (
+                                <button type="button" onClick={() => setShowCancellation(true)} className="rounded-lg border border-red-300 bg-white px-3 py-2 text-sm font-semibold text-red-800 hover:bg-red-50">
+                                    {isCancelled ? "Ver devoluciones" : "Anular venta"}
+                                </button>
+                            )}
+
+                            {!isLoading && !isCancelled && isTenantAdmin && sale.editability && !sale.editability.allowed && (
                                 <span className="self-center text-xs text-gray-500">
                                     {sale.editability.reason === "DAY_CLOSED" ? "Día cerrado: edición bloqueada." : "Solo se editan ventas de hoy o ayer."}
                                 </span>
                             )}
 
-                            {!isLoading && isTenantAdmin && sale.editability?.allowed && !editingSale && (
+                            {!isLoading && !isCancelled && isTenantAdmin && sale.editability?.allowed && !editingSale && (
                                 <button type="button" onClick={startSaleEdit} className="flex items-center gap-2 px-3 py-2 bg-amber-500 text-white rounded-lg hover:bg-amber-600 shadow-sm text-sm font-bold">
                                     <FaClipboardList /> Editar venta
                                 </button>
@@ -443,7 +471,7 @@ export default function ViewSalePage() {
                                 </>
                             )}
 
-                            {!isLoading && sale.salePendingAmount > 0 && (
+                            {!isLoading && !isCancelled && sale.salePendingAmount > 0 && (
                                 <button
                                     onClick={handleClickModalOpen}
                                     className="flex items-center gap-2 px-3 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors shadow-sm text-sm font-bold"
@@ -453,6 +481,7 @@ export default function ViewSalePage() {
                             )}
 
                             {!isLoading &&
+                                !isCancelled &&
                                 !isOptics &&
                                 showDeliverySection &&
                                 sale.saleDeliveryStatus === "PENDING" && (
@@ -467,7 +496,7 @@ export default function ViewSalePage() {
                                 </button>
                             )}
 
-                            {!isLoading && (
+                            {!isLoading && !isCancelled && (
                                 <PDFDownloadLink
                                     document={
                                         <SimpleTestPDFContent
@@ -486,7 +515,7 @@ export default function ViewSalePage() {
                                 </PDFDownloadLink>
                             )}
 
-                            {!isLoading && customerEmail && (
+                            {!isLoading && !isCancelled && customerEmail && (
                                 <button
                                     type="button"
                                     onClick={handleSendEmail}
@@ -498,7 +527,7 @@ export default function ViewSalePage() {
                                 </button>
                             )}
 
-                            {!isLoading && customerPhone && (
+                            {!isLoading && !isCancelled && customerPhone && (
                                 <button
                                     type="button"
                                     onClick={handleSendWhatsApp}
@@ -727,6 +756,15 @@ export default function ViewSalePage() {
                                 </div>
                             </div>
 
+                            {isCancelled && (
+                                <section className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" aria-label="Registro de anulación">
+                                    <h2 className="font-bold">Registro de anulación</h2>
+                                    <p>{formatBusinessDateTime(sale.saleCancelledAt, business)}{sale.cancelledBy && ` · ${sale.cancelledBy.userFirstName} ${sale.cancelledBy.userLastName}`}</p>
+                                    {sale.saleCancellationReason && <p className="break-words">Motivo {sale.saleCancellationReason}</p>}
+                                    {sale.saleCreditNoteFolio && <p>Nota de crédito N.º {sale.saleCreditNoteFolio}</p>}
+                                </section>
+                            )}
+
                             {/* 2.5 Órdenes de Trabajo (Óptica) */}
                             {isOptics && (
                                 <SaleWorkOrdersSection
@@ -734,12 +772,13 @@ export default function ViewSalePage() {
                                     customerId={sale.saleCustomerId || sale.customer?.customerId}
                                     saleDetails={tableProductAndService}
                                     onChanged={fetchWorkOrders}
+                                    readOnly={isCancelled}
                                 />
                             )}
 
                             {/* 2.6 Certificados de Compra (Óptica) */}
                             {isOptics && sale?.saleId && (
-                                <SalePurchaseCertificatesSection saleId={sale.saleId} />
+                                <SalePurchaseCertificatesSection saleId={sale.saleId} readOnly={isCancelled} />
                             )}
 
                         </Motion.div>
@@ -747,6 +786,17 @@ export default function ViewSalePage() {
 
                 </Motion.div>
             </div>
+
+            {showCancellation && (
+                <SaleCancellationDialog
+                    key={sale.saleId}
+                    saleId={sale.saleId}
+                    isCancelled={isCancelled}
+                    timeZone={business?.businessTimezone}
+                    onClose={() => setShowCancellation(false)}
+                    onCancelled={applyCancellation}
+                />
+            )}
 
             {/* Custom Tailwind Modal */}
             <AnimatePresence>

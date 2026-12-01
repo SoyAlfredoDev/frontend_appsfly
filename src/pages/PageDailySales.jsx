@@ -53,6 +53,7 @@ import {
   formatClosureDate,
   formatMoney,
   isDailySalesDayInCurrentMonth,
+  parseDetailIncome,
 } from "../utils/dailySalesUi.js";
 import { getTodayBusinessDate, resolveBusinessTimezone } from "../utils/businessTime.js";
 import { useAuth } from "../context/authContext.jsx";
@@ -184,7 +185,8 @@ export default function PageDailySales() {
     {
       header: "Pendiente",
       accessorFn: (row) =>
-        Number(row.dailySalesTotalSales ?? 0) - Number(row.dailySalesTotalIncome ?? 0),
+        parseDetailIncome(row.dailySalesDetailIncome)?.pendingSalesBalance ??
+        (Number(row.dailySalesTotalSales ?? 0) - Number(row.dailySalesTotalIncome ?? 0)),
       cell: (info) => {
         const val = info.getValue();
         return (

@@ -335,11 +335,12 @@ export default function CustomerViewPage() {
                                                     <td className="px-4 py-3 text-emerald-600 font-medium">{formatCurrency(sale?.saleTotal)}</td>
                                                     <td className="px-4 py-3">
                                                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                                            sale?.saleCancelledAt ? 'bg-red-100 text-red-800' :
                                                             sale?.salePendingAmount > 0 
                                                             ? 'bg-amber-100 text-amber-700' 
                                                             : 'bg-emerald-100 text-emerald-700'
                                                         }`}>
-                                                            {sale?.salePendingAmount > 0 ? 'Pendiente' : 'Pagado'}
+                                                            {sale?.saleCancelledAt ? 'Anulada' : sale?.salePendingAmount > 0 ? 'Pendiente' : 'Pagado'}
                                                         </span>
                                                     </td>
                                                 </tr>
