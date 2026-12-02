@@ -1,4 +1,4 @@
-function triggerBlobDownload(blob, filename) {
+export function triggerBlobDownload(blob, filename) {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;

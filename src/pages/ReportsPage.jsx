@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
     FaCalendarAlt,
@@ -15,7 +15,11 @@ import {
     FaClipboardList,
 } from "react-icons/fa";
 import ExpensePageLayout from "../components/ui/ExpensePageLayout.jsx";
-import { DEFAULT_BUSINESS_TIMEZONE, resolveBusinessTimezone } from "../utils/businessTime.js";
+import { resolveBusinessTimezone } from "../utils/businessTime.js";
+import {
+    CustomerPurchasesFilters,
+    CustomerPurchasesPreview,
+} from "../components/reports/CustomerPurchasesReport";
 import { useAuth } from "../context/authContext.jsx";
 import {
     KPI_CARD,
@@ -85,6 +89,14 @@ const REPORT_CATALOG = [
         accent: "border-violet-200 hover:border-violet-300",
     },
     {
+        id: "customer-purchases",
+        title: "Clientes por compras",
+        description: "Descarga los clientes que compraron en el período y filtra las recompras.",
+        icon: FaUserTie,
+        iconClass: KPI_ICON_SECONDARY,
+        accent: "border-secondary/20 hover:border-secondary/40",
+    },
+    {
         id: "work-orders",
         title: "Órdenes de Trabajo",
         description: "OT por estado, laboratorio y tiempos de ciclo (creación → lab → listo → entrega).",
@@ -122,6 +134,7 @@ function validateReportParams(reportId, params) {
     if (
         reportId === "inventory-movements" ||
         reportId === "sales-by-seller" ||
+        reportId === "customer-purchases" ||
         reportId === "work-orders"
     ) {
         if (!params.startDate || !params.endDate) {
@@ -155,6 +168,13 @@ function buildRequestParams(reportId, params) {
             endDate: params.endDate,
             ...(params.laboratoryId ? { laboratoryId: params.laboratoryId } : {}),
             ...(params.workOrderStatus ? { status: params.workOrderStatus } : {}),
+        };
+    }
+    if (reportId === "customer-purchases") {
+        return {
+            startDate: params.startDate,
+            endDate: params.endDate,
+            excludeRepurchases: params.excludeRepurchases,
         };
     }
     return {
@@ -402,6 +422,7 @@ export default function ReportsPage() {
         sellerId: "",
         laboratoryId: "",
         workOrderStatus: "",
+        excludeRepurchases: false,
     });
     const [categories, setCategories] = useState([]);
     const [categoriesLoading, setCategoriesLoading] = useState(false);
@@ -416,13 +437,21 @@ export default function ReportsPage() {
     const [error, setError] = useState(null);
 
     const fetchAbortRef = useRef(null);
+    const downloadAbortRef = useRef(null);
     const categoriesAbortRef = useRef(null);
     const membersAbortRef = useRef(null);
     const laboratoriesAbortRef = useRef(null);
 
+    useEffect(() => () => {
+        fetchAbortRef.current?.abort();
+        downloadAbortRef.current?.abort();
+    }, []);
+
     const resetFetchState = useCallback(() => {
         fetchAbortRef.current?.abort();
         fetchAbortRef.current = null;
+        downloadAbortRef.current?.abort();
+        downloadAbortRef.current = null;
         setLoading(false);
         setExporting(false);
     }, []);
@@ -560,6 +589,11 @@ export default function ReportsPage() {
         }
     };
 
+    const updateCustomerPurchasesParams = (changes) => {
+        setParams((prev) => ({ ...prev, ...changes }));
+        clearPreview();
+    };
+
     const handleCategoryChange = (e) => {
         const categoryId = e.target.value;
         setParams((prev) => ({ ...prev, categoryId }));
@@ -619,7 +653,7 @@ export default function ReportsPage() {
 
         try {
             const data = await fetchReport(reportId, reportParams, controller.signal);
-            if (fetchAbortRef.current !== controller) return null;
+            if (fetchAbortRef.current !== controller || controller.signal.aborted) return null;
 
             if (import.meta.env.DEV) {
                 console.log("[Reports] respuesta OK:", data.reportType, data.rows?.length, "filas");
@@ -629,15 +663,15 @@ export default function ReportsPage() {
             setDataSignature(paramsSignature(reportId, reportParams));
             return data;
         } catch (err) {
-            if (!isAbortError(err)) {
+            if (fetchAbortRef.current === controller && !controller.signal.aborted && !isAbortError(err)) {
                 const message = err.response?.data?.error ?? "No se pudo generar el reporte.";
+                clearPreview();
                 setError(message);
                 toast.error("Error en el reporte", message);
-                clearPreview();
             }
             return null;
         } finally {
-            if (fetchAbortRef.current === controller) {
+            if (fetchAbortRef.current === controller && !controller.signal.aborted) {
                 setLoading(false);
             }
         }
@@ -653,6 +687,7 @@ export default function ReportsPage() {
 
         const signature = paramsSignature(activeReport, params);
         if (
+            activeReport !== "customer-purchases" &&
             reportData &&
             dataSignature === signature &&
             reportData.reportType === activeReport
@@ -665,24 +700,34 @@ export default function ReportsPage() {
     const handleDownload = async () => {
         if (!activeReport || loading || exporting) return;
 
+        const controller = new AbortController();
+        downloadAbortRef.current = controller;
         setExporting(true);
         try {
             const data = await ensureReportData();
-            if (!data) return;
+            if (!data || controller.signal.aborted) return;
 
-            if (exportFormat === "csv") {
+            if (data.reportType === "customer-purchases") {
+                const { downloadCustomerPurchasesWorkbook } = await import("../utils/customerPurchasesWorkbook");
+                await downloadCustomerPurchasesWorkbook(data, controller.signal);
+            } else if (exportFormat === "csv") {
                 downloadReportCsv(data);
             } else {
                 await downloadReportPdf(data);
             }
-            toast.success("Descarga lista", "El archivo se generó correctamente.");
+            if (!controller.signal.aborted) {
+                toast.success("Descarga lista", "El archivo se generó correctamente.");
+            }
         } catch (err) {
-            if (!isAbortError(err)) {
+            if (!controller.signal.aborted && !isAbortError(err)) {
                 console.error("[Reports] Error descarga:", err);
                 toast.error("Error al descargar", "Intenta nuevamente en unos segundos.");
             }
         } finally {
-            setExporting(false);
+            if (downloadAbortRef.current === controller && !controller.signal.aborted) {
+                downloadAbortRef.current = null;
+                setExporting(false);
+            }
         }
     };
 
@@ -698,6 +743,7 @@ export default function ReportsPage() {
         reportData.reportType === activeReport;
 
     const activeMeta = REPORT_CATALOG.find((r) => r.id === activeReport);
+    const isCustomerPurchases = activeReport === "customer-purchases";
     const isBusy = loading || exporting;
 
     return (
@@ -759,7 +805,9 @@ export default function ReportsPage() {
                                         Parámetros — {activeMeta.title}
                                     </h2>
                                     <p className="text-xs text-gray-500 mt-0.5">
-                                        Configura el periodo y el formato de exportación
+                                        {isCustomerPurchases
+                                            ? "Selecciona las fechas de compra"
+                                            : "Configura el periodo y el formato de exportación"}
                                     </p>
                                 </div>
                                 <button
@@ -821,6 +869,20 @@ export default function ReportsPage() {
                                                 ))}
                                             </select>
                                         </div>
+                                    )}
+
+                                    {isCustomerPurchases && (
+                                        <CustomerPurchasesFilters
+                                            startDate={params.startDate}
+                                            endDate={params.endDate}
+                                            excludeRepurchases={params.excludeRepurchases}
+                                            disabled={isBusy}
+                                            onStartDateChange={(startDate) => updateCustomerPurchasesParams({ startDate })}
+                                            onEndDateChange={(endDate) => updateCustomerPurchasesParams({ endDate })}
+                                            onExcludeRepurchasesChange={(excludeRepurchases) =>
+                                                updateCustomerPurchasesParams({ excludeRepurchases })
+                                            }
+                                        />
                                     )}
 
                                     {activeReport === "inventory-movements" && (
@@ -1023,33 +1085,35 @@ export default function ReportsPage() {
                                     )}
                                 </div>
 
-                                <div>
-                                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-3">
-                                        Formato de descarga
-                                    </p>
-                                    <div className="flex flex-wrap gap-3">
-                                        {FORMAT_OPTIONS.map((format) => {
-                                            const FormatIcon = format.icon;
-                                            const selected = exportFormat === format.id;
-                                            return (
-                                                <button
-                                                    key={format.id}
-                                                    type="button"
-                                                    onClick={() => handleFormatChange(format.id)}
-                                                    disabled={isBusy}
-                                                    className={`inline-flex items-center gap-2 px-4 h-11 rounded-lg border text-sm font-medium transition-all ${
-                                                        selected
-                                                            ? "border-primary bg-primary/10 text-primary shadow-sm"
-                                                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-                                                    }`}
-                                                >
-                                                    <FormatIcon />
-                                                    {format.label}
-                                                </button>
-                                            );
-                                        })}
+                                {!isCustomerPurchases && (
+                                    <div>
+                                        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-3">
+                                            Formato de descarga
+                                        </p>
+                                        <div className="flex flex-wrap gap-3">
+                                            {FORMAT_OPTIONS.map((format) => {
+                                                const FormatIcon = format.icon;
+                                                const selected = exportFormat === format.id;
+                                                return (
+                                                    <button
+                                                        key={format.id}
+                                                        type="button"
+                                                        onClick={() => handleFormatChange(format.id)}
+                                                        disabled={isBusy}
+                                                        className={`inline-flex items-center gap-2 px-4 h-11 rounded-lg border text-sm font-medium transition-all ${
+                                                            selected
+                                                                ? "border-primary bg-primary/10 text-primary shadow-sm"
+                                                                : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                                                        }`}
+                                                    >
+                                                        <FormatIcon />
+                                                        {format.label}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
-                                </div>
+                                )}
 
                                 {error && (
                                     <div
@@ -1092,7 +1156,7 @@ export default function ReportsPage() {
                                         ) : (
                                             <FaDownload />
                                         )}
-                                        Descargar {exportFormat === "csv" ? "CSV" : "PDF"}
+                                        Descargar {isCustomerPurchases ? "Excel" : exportFormat === "csv" ? "CSV" : "PDF"}
                                     </button>
                                 </div>
                             </div>
@@ -1101,8 +1165,10 @@ export default function ReportsPage() {
                 )}
             </AnimatePresence>
 
+            {isCustomerPurchases && showPreview && <CustomerPurchasesPreview report={reportData} />}
+
             <AnimatePresence>
-                {activeReport && (loading || showPreview) && (
+                {activeReport && (loading || (!isCustomerPurchases && showPreview)) && (
                     <motion.div
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -1117,7 +1183,7 @@ export default function ReportsPage() {
                                 </div>
                                 <PreviewSkeleton />
                             </div>
-                        ) : showPreview ? (
+                        ) : !isCustomerPurchases && showPreview ? (
                             <div className="space-y-4">
                                 {reportData.reportType === "monthly-sales" && reportData.summary.cancelledCount > 0 && (
                                     <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
