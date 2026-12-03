@@ -40,6 +40,7 @@ import {
   FaUserTie,
   FaSave,
   FaChevronLeft,
+  FaChevronDown,
   FaLock,
   FaExclamationTriangle,
 } from "react-icons/fa";
@@ -911,59 +912,6 @@ export default function NewSalePage() {
         </div>
       ) : (
         <>
-          <div className="sale-register-intake gap-x-4 gap-y-3 border-b border-gray-200 bg-white px-3 py-3 md:px-4">
-            <div className="min-w-0">
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
-                Comprobante
-              </p>
-              <ReceiptTypeSelector
-                variant="compact"
-                value={documentType}
-                onChange={setDocumentType}
-                disabled={isLoading}
-              />
-            </div>
-            <div className="min-w-0">
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
-                Cliente
-              </p>
-              <RegisterCustomerBar
-                selectedCustomer={selectedCustomer}
-                selectedCustomerId={dataSale.saleCustomerId}
-                customerSearch={customerSearch}
-                isDropdownOpen={isCustomerDropdownOpen}
-                onSearchChange={(value) => {
-                  setCustomerSearch(value);
-                  setIsCustomerDropdownOpen(true);
-                }}
-                onOpenDropdown={() => setIsCustomerDropdownOpen(true)}
-                onCloseDropdown={() => setIsCustomerDropdownOpen(false)}
-                onSelectCustomer={handleChangeCustomerSelect}
-                onClearCustomer={() => {
-                  setSelectedCustomerCache(null);
-                  setDataSale((prev) => ({ ...prev, saleCustomerId: null }));
-                }}
-                filteredCustomers={filteredCustomers}
-                onCustomerCreated={handleCreated}
-                disabled={blockSalesRegistration}
-                showLabel={false}
-                viewCustomerHref={
-                  dataSale.saleCustomerId ? `/customers/${dataSale.saleCustomerId}` : null
-                }
-              />
-            </div>
-          </div>
-
-          {documentType === "FACTURA" && (
-            <div className="border-b border-gray-200 bg-white px-3 py-3 md:px-4">
-              <FacturaReceiverForm
-                value={facturaReceiver}
-                onChange={setFacturaReceiver}
-                disabled={isLoading || blockSalesRegistration}
-              />
-            </div>
-          )}
-
           {/* Banner de bloqueo por cierre pendiente o día cerrado */}
           <AnimatePresence>
             {isSalesBlocked && (
@@ -972,7 +920,7 @@ export default function NewSalePage() {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96, y: -10 }}
                 transition={{ duration: 0.28, ease: "easeOut" }}
-                className="flex-none mx-3 md:mx-6 mt-3 md:mt-4 rounded-lg md:rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 shadow-sm overflow-hidden"
+                className="sale-register-warning flex-none mt-3 rounded-lg md:rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 shadow-sm overflow-hidden"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3 md:gap-4 p-3 md:p-5">
                   <div className="flex items-start gap-3 flex-1 min-w-0">
@@ -1033,27 +981,146 @@ export default function NewSalePage() {
           </AnimatePresence>
 
           <div
-            className={`flex flex-1 flex-col transition-opacity ${
+            className={`sale-register-workspace transition-opacity ${
               blockSalesRegistration ? "pointer-events-none select-none opacity-45" : ""
             }`}
           >
-            <SaleRegisterItems
-              rows={dataTable}
-              productsServices={productsServices}
-              disabled={blockSalesRegistration}
-              scanEnabled={!blockSalesRegistration && !isLoading}
-              onScan={handleProductScan}
-              onAdd={newRow}
-              onSelectProduct={handleChangeSelect}
-              onAmountStep={handleAmountStep}
-              onAmountInput={handleOnInput}
-              onPriceInput={handleOnInput}
-              onDelete={handleDeleteRow}
-            />
+            <div className="sale-register-editor min-w-0">
+              <div className="sale-register-intake gap-x-4 gap-y-3 border-b border-slate-200 px-4 py-4">
+                <div className="min-w-0">
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                    Comprobante
+                  </p>
+                  <ReceiptTypeSelector
+                    variant="compact"
+                    value={documentType}
+                    onChange={setDocumentType}
+                    disabled={isLoading}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                    Cliente
+                  </p>
+                  <RegisterCustomerBar
+                    selectedCustomer={selectedCustomer}
+                    selectedCustomerId={dataSale.saleCustomerId}
+                    customerSearch={customerSearch}
+                    isDropdownOpen={isCustomerDropdownOpen}
+                    onSearchChange={(value) => {
+                      setCustomerSearch(value);
+                      setIsCustomerDropdownOpen(true);
+                    }}
+                    onOpenDropdown={() => setIsCustomerDropdownOpen(true)}
+                    onCloseDropdown={() => setIsCustomerDropdownOpen(false)}
+                    onSelectCustomer={handleChangeCustomerSelect}
+                    onClearCustomer={() => {
+                      setSelectedCustomerCache(null);
+                      setDataSale((prev) => ({ ...prev, saleCustomerId: null }));
+                    }}
+                    filteredCustomers={filteredCustomers}
+                    onCustomerCreated={handleCreated}
+                    disabled={blockSalesRegistration}
+                    showLabel={false}
+                    viewCustomerHref={
+                      dataSale.saleCustomerId ? `/customers/${dataSale.saleCustomerId}` : null
+                    }
+                  />
+                </div>
+              </div>
 
-            <div className="sale-register-checkout-layout border-t border-gray-200 bg-white">
-              <div className="sale-register-checkout">
-                <section className="min-w-0 px-3 py-3 md:px-4">
+              {documentType === "FACTURA" && (
+                <div className="border-b border-slate-200 px-4 py-3">
+                  <FacturaReceiverForm
+                    value={facturaReceiver}
+                    onChange={setFacturaReceiver}
+                    disabled={isLoading || blockSalesRegistration}
+                  />
+                </div>
+              )}
+
+              <SaleRegisterItems
+                rows={dataTable}
+                productsServices={productsServices}
+                disabled={blockSalesRegistration}
+                scanEnabled={!blockSalesRegistration && !isLoading}
+                onScan={handleProductScan}
+                onAdd={newRow}
+                onSelectProduct={handleChangeSelect}
+                onAmountStep={handleAmountStep}
+                onAmountInput={handleOnInput}
+                onPriceInput={handleOnInput}
+                onDelete={handleDeleteRow}
+              />
+              <details className="sale-register-notes">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-slate-600 marker:content-none [&::-webkit-details-marker]:hidden">
+                  <FaChevronDown aria-hidden="true" className="text-[10px]" />
+                  Comentarios
+                </summary>
+                <textarea
+                  aria-label="Comentarios"
+                  rows={3}
+                  className={`${TABLE_INPUT} mb-3 min-h-20 resize-y`}
+                  placeholder="Notas adicionales sobre la venta..."
+                  value={dataSale.saleComment || ""}
+                  onChange={(e) =>
+                    setDataSale((prev) => ({ ...prev, saleComment: e.target.value }))
+                  }
+                />
+              </details>
+            </div>
+
+            <aside className="sale-register-rail" aria-labelledby="sale-register-rail-title">
+              <div className="sale-register-rail-content">
+                <section className="sale-register-summary min-w-0 space-y-3">
+                  <h2 id="sale-register-rail-title" className="text-sm font-bold text-dark">
+                    {isQuotationMode ? "Resumen de cotización" : "Cobro de la venta"}
+                  </h2>
+                  <dl className="space-y-1.5 text-sm">
+                    <div className="sale-register-total">
+                      <dt className="text-sm font-semibold text-slate-700">
+                        {isQuotationMode ? "Total cotización" : "Total venta"}
+                      </dt>
+                      <dd className="break-words text-2xl font-bold tracking-tight text-dark tabular-nums">
+                        {formatCurrency(total)}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-gray-500">Neto</dt>
+                      <dd className="font-mono font-medium text-gray-700">{formatCurrency(netTotal)}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-gray-500">IVA (19%)</dt>
+                      <dd className="font-mono font-medium text-gray-700">{formatCurrency(ivaTotal)}</dd>
+                    </div>
+                    {!isQuotationMode && total > 0 && (
+                      <>
+                        <div className="flex justify-between gap-2 text-xs">
+                          <dt className="text-gray-600">Abonado</dt>
+                          <dd className="font-mono font-semibold text-emerald-700">{formatCurrency(displayedPayments)}</dd>
+                        </div>
+                        <div className="flex justify-between gap-2 text-xs">
+                          <dt className="text-gray-600">Saldo</dt>
+                          <dd className={`font-mono font-semibold ${displayedBalance > 0 ? "text-red-600" : "text-gray-600"}`}>
+                            {formatCurrency(displayedBalance)}
+                          </dd>
+                        </div>
+                      </>
+                    )}
+                  </dl>
+                  {!isQuotationMode && total > 0 && (
+                    <div className="h-1.5 overflow-hidden rounded-full bg-gray-200" aria-hidden="true">
+                      <Motion.div
+                        className={`h-full rounded-full ${paidPercentage >= 100 ? "bg-primary" : "bg-amber-400"}`}
+                        initial={{ width: 0 }}
+                        animate={{ width: `${paidPercentage}%` }}
+                        transition={{ duration: 0.3, ease: "easeOut" }}
+                      />
+                    </div>
+                  )}
+                </section>
+
+                <section className="sale-register-methods min-w-0">
                   {isQuotationMode ? (
                     <>
                       <h2 className={TABLE_SECTION_TITLE}>Cotización</h2>
@@ -1090,7 +1157,7 @@ export default function NewSalePage() {
                     </>
                   ) : (
                     <>
-                      <h2 className={`${TABLE_SECTION_TITLE} mb-2`}>Métodos de pago</h2>
+                      <h3 className={`${TABLE_SECTION_TITLE} mb-2`}>Métodos de pago</h3>
                       {!creditSalesEnabled && total > 0 && (
                         <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                           Esta venta requiere el pago completo de {formatCurrency(total)}.
@@ -1105,95 +1172,42 @@ export default function NewSalePage() {
                   )}
                 </section>
 
-                <section className="min-w-0 px-3 py-3 md:px-4">
-                  <label htmlFor="sale-comment" className={TABLE_SECTION_TITLE}>Comentarios</label>
-                  <textarea
-                    id="sale-comment"
-                    rows={3}
-                    className={`${TABLE_INPUT} mt-1.5 min-h-20 resize-y`}
-                    placeholder="Notas adicionales sobre la venta..."
-                    value={dataSale.saleComment || ""}
-                    onChange={(e) =>
-                      setDataSale((prev) => ({ ...prev, saleComment: e.target.value }))
-                    }
-                  />
-                </section>
-
-                <section className="min-w-0 space-y-3 bg-gray-50/60 px-3 py-3 md:px-4">
-                  <h2 className={TABLE_SECTION_TITLE}>Resumen</h2>
-                  <dl className="space-y-1.5 text-sm">
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-gray-500">Neto</dt>
-                      <dd className="font-mono font-medium text-gray-700">{formatCurrency(netTotal)}</dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-gray-500">IVA (19%)</dt>
-                      <dd className="font-mono font-medium text-gray-700">{formatCurrency(ivaTotal)}</dd>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-2 border-t border-gray-200 pt-2">
-                      <dt className="font-semibold text-gray-700">Total</dt>
-                      <dd className="font-mono text-lg font-extrabold text-gray-900">{formatCurrency(total)}</dd>
-                    </div>
-                    {!isQuotationMode && total > 0 && (
-                      <>
-                        <div className="flex justify-between gap-2 text-xs">
-                          <dt className="text-gray-600">Abonado</dt>
-                          <dd className="font-mono font-semibold text-emerald-700">{formatCurrency(displayedPayments)}</dd>
-                        </div>
-                        <div className="flex justify-between gap-2 text-xs">
-                          <dt className="text-gray-600">Saldo</dt>
-                          <dd className={`font-mono font-semibold ${displayedBalance > 0 ? "text-red-600" : "text-gray-600"}`}>
-                            {formatCurrency(displayedBalance)}
-                          </dd>
-                        </div>
-                      </>
-                    )}
-                  </dl>
-                  {!isQuotationMode && total > 0 && (
-                    <div className="h-1.5 overflow-hidden rounded-full bg-gray-200" aria-hidden="true">
-                      <Motion.div
-                        className={`h-full rounded-full ${paidPercentage >= 100 ? "bg-primary" : "bg-amber-400"}`}
-                        initial={{ width: 0 }}
-                        animate={{ width: `${paidPercentage}%` }}
-                        transition={{ duration: 0.3, ease: "easeOut" }}
-                      />
-                    </div>
-                  )}
-
-                  <div className="space-y-2 border-t border-gray-200 pt-2">
-                    <h3 className={TABLE_SECTION_TITLE}>Envío al cliente</h3>
+                {selectedCustomer && (
+                  <section className="sale-register-delivery space-y-1">
+                    <h3 className={TABLE_SECTION_TITLE}>Envío del comprobante</h3>
                     <SendDocumentEmailOption
+                      compact
                       checked={sendByEmail}
                       onChange={setSendByEmail}
                       customerEmail={selectedCustomer?.customerEmail}
                       disabled={isLoading || blockSalesRegistration}
                     />
                     <SendDocumentWhatsAppOption
+                      compact
                       checked={sendByWhatsApp}
                       onChange={setSendByWhatsApp}
                       customerCodePhoneNumber={selectedCustomer?.customerCodePhoneNumber}
                       customerPhone={selectedCustomer?.customerPhoneNumber}
                       disabled={isLoading || blockSalesRegistration || isQuotationMode}
                     />
-                  </div>
-
-                  <div className="hidden md:block">
-                    <button
-                      type="button"
-                      onClick={handleSubmit}
-                      className={`${PRIMARY_BTN_BLOCK} py-3 disabled:active:scale-100`}
-                      disabled={isLoading || !canFinalizeSale}
-                    >
-                      <FaSave aria-hidden="true" />
-                      {isLoading ? "Procesando..." : submitActionLabel}
-                    </button>
-                  </div>
-                </section>
+                  </section>
+                )}
               </div>
-            </div>
+              <div className="sale-register-rail-action">
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  className={`${PRIMARY_BTN_BLOCK} py-3 disabled:active:scale-100`}
+                  disabled={isLoading || !canFinalizeSale}
+                >
+                  <FaSave aria-hidden="true" />
+                  {isLoading ? "Procesando..." : submitActionLabel}
+                </button>
+              </div>
+            </aside>
           </div>
 
-          <div className="sticky bottom-0 z-40 flex items-center gap-2 border-t border-gray-200 bg-white px-3 py-2 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden">
+          <div className="sale-register-bottom sticky bottom-0 z-40 items-center gap-3 border-t border-slate-200 bg-white px-4 py-2.5 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] pb-[max(0.625rem,env(safe-area-inset-bottom))]">
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">
                 {isQuotationMode ? "Total cotización" : "Total venta"} · {itemCount} ítem{itemCount !== 1 ? "s" : ""}

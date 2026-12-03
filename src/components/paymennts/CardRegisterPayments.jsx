@@ -70,8 +70,8 @@ export default function CardRegisterPayments({
     };
 
     return (
-        <div className="flex flex-col h-full">
-            <div className="sale-payment-list min-w-0 flex-1 space-y-2 overflow-y-auto pr-1 custom-scrollbar">
+        <div className="space-y-2">
+            <div className="sale-payment-list min-w-0 space-y-2">
                 <AnimatePresence initial={false}>
                     {payments.map((payment) => (
                         <Motion.div
@@ -100,7 +100,7 @@ export default function CardRegisterPayments({
                 <button
                     type="button"
                     onClick={handledClickAddRowPayment}
-                    className={`mt-3 w-full flex items-center justify-center gap-2 border border-dashed border-gray-300 rounded-xl text-gray-600 hover:text-primary hover:border-primary hover:bg-primary/5 transition-all font-semibold touch-manipulation ${
+                    className={`w-full flex items-center justify-center gap-2 border border-dashed border-gray-300 rounded-xl text-gray-600 hover:text-primary hover:border-primary hover:bg-primary/5 transition-all font-semibold touch-manipulation ${
                         mobile ? "min-h-12 text-sm" : "py-2 text-xs"
                     }`}
                 >

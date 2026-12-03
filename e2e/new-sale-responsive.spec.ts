@@ -68,11 +68,17 @@ async function expectNoOverlap(first: Locator, second: Locator) {
 
 test.use({ locale: 'es-CL', reducedMotion: 'reduce', serviceWorkers: 'block' })
 
-for (const width of [1024, 768, 390]) {
+for (const [width, height] of [
+  [1710, 1056],
+  [1280, 800],
+  [1024, 768],
+  [768, 768],
+  [390, 844],
+]) {
   test(`Nueva Venta mantiene los ítems y sus controles utilizables a ${width} px`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width, height: 768 })
+    await page.setViewportSize({ width, height })
     await mockOpticalStore(page)
     await page.goto('/sales/register')
 
@@ -108,6 +114,16 @@ for (const width of [1024, 768, 390]) {
     await expectNoOverlap(productSelect, quantity)
     await expectNoOverlap(quantity, price)
 
+    const comments = page.getByRole('textbox', { name: 'Comentarios' })
+    const commentsToggle = page.getByText('Comentarios', { exact: true })
+    await expect(comments).toBeHidden()
+    await commentsToggle.click()
+    await comments.fill('Entregar el viernes.')
+    await commentsToggle.click()
+    await commentsToggle.click()
+    await expect(comments).toHaveValue('Entregar el viernes.')
+    await commentsToggle.click()
+
     const finish = page.getByRole('button', { name: /^Finalizar(?: venta)?$/i })
     const method = page.getByRole('combobox', { name: 'Método de pago' })
     const amount = page.getByRole('spinbutton', { name: 'Monto del pago' })
@@ -118,6 +134,7 @@ for (const width of [1024, 768, 390]) {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
 
     await expect(finish).toBeEnabled()
+    await expect(finish).toBeInViewport({ ratio: 1 })
     await expectNoOverlap(assistant, finish)
     await finish.click()
     await expect(page.getByRole('button', { name: 'Confirmar venta', exact: true })).toBeVisible()
