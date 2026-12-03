@@ -74,6 +74,7 @@ for (const [width, height] of [
   [1024, 768],
   [768, 768],
   [390, 844],
+  [320, 740],
 ]) {
   test(`Nueva Venta mantiene los ítems y sus controles utilizables a ${width} px`, async ({
     page,
@@ -83,7 +84,7 @@ for (const [width, height] of [
     await page.goto('/sales/register')
 
     await expect(page.getByRole('heading', { name: 'Nueva Venta' })).toBeVisible()
-    if (width === 390) {
+    if (width < 768) {
       await expect(page.getByRole('button', { name: 'Abrir menú', exact: true })).toBeVisible()
     } else {
       await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible()
@@ -93,18 +94,60 @@ for (const [width, height] of [
       .getByRole('button', { name: 'Abrir asistente' })
     await expect(assistant).toBeInViewport()
 
-    await page.getByPlaceholder('Buscar por nombre, RUT, teléfono o correo...').fill('Camila')
+    await page.getByPlaceholder('Buscar cliente').fill('Camila')
     await page.getByRole('button', { name: /Camila Demo/ }).click()
 
+    const addItem = page.getByRole('button', { name: 'Agregar ítem' })
+    const catalog = page.getByRole('dialog', { name: 'Agregar producto o servicio' })
+    const catalogSearch = catalog.getByRole('searchbox', { name: 'Buscar en el catálogo' })
+    await addItem.click()
+    await expect(catalogSearch).toBeFocused()
+    await catalogSearch.fill('no hay coincidencias')
+    await expect(catalog.getByRole('status')).toHaveText(
+      'No se encontraron productos ni servicios.',
+    )
+    await catalogSearch.press('Escape')
+    await expect(catalog).toBeHidden()
+    await expect(addItem).toBeFocused()
+    await expect(page.getByRole('article', { name: /^Ítem / })).toHaveCount(0)
+
+    await addItem.click()
+    await catalogSearch.fill(product.productSKU)
+    await catalog.getByRole('button', { name: new RegExp(product.productName) }).click()
+
+    await addItem.click()
+    await catalogSearch.fill('calibracion')
+    await catalog.getByRole('button', { name: new RegExp(service.serviceName) }).click()
+
     const firstItem = page.getByRole('article', { name: 'Ítem 1' })
-    const productSelect = firstItem.getByRole('combobox', { name: 'Producto o servicio' })
-    await productSelect.selectOption(product.productId)
-    await expect(firstItem.getByText(product.productName, { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Agregar ítem' }).click()
+    const productSelect = firstItem.getByRole('button', { name: product.productName, exact: true })
     const secondItem = page.getByRole('article', { name: 'Ítem 2' })
-    const serviceSelect = secondItem.getByRole('combobox', { name: 'Producto o servicio' })
-    await expect(serviceSelect).toBeFocused()
-    await serviceSelect.selectOption(service.serviceId)
+    await expect(
+      secondItem.getByRole('button', { name: service.serviceName, exact: true }),
+    ).toBeVisible()
+    const productName = productSelect.getByText(product.productName, { exact: true })
+    const nameLayout = await productName.evaluate((element) => {
+      const frame = element.getBoundingClientRect()
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      const lines = Array.from(range.getClientRects())
+      return {
+        lineCount: lines.length,
+        fits: lines.every(
+          (line) => line.right <= frame.right + 1 && line.bottom <= frame.bottom + 1,
+        ),
+      }
+    })
+    expect(nameLayout.fits).toBe(true)
+    if (width === 1280 || width < 768) expect(nameLayout.lineCount).toBeGreaterThan(1)
+
+    await productSelect.click()
+    const changeCatalog = page.getByRole('dialog', { name: 'Cambiar producto o servicio' })
+    await expect(
+      changeCatalog.getByRole('button', { name: new RegExp(product.productName) }),
+    ).toHaveAttribute('aria-current', 'true')
+    await changeCatalog.getByRole('button', { name: 'Cerrar catálogo' }).click()
+    await expect(productSelect).toBeFocused()
     await firstItem.getByRole('button', { name: 'Aumentar cantidad' }).click()
     const quantity = firstItem.getByRole('spinbutton', { name: 'Cantidad' })
     const price = firstItem.getByRole('spinbutton', { name: 'Precio unitario' })
@@ -113,6 +156,16 @@ for (const [width, height] of [
     await expect(secondItem.getByText('$9.000', { exact: true })).toBeVisible()
     await expectNoOverlap(productSelect, quantity)
     await expectNoOverlap(quantity, price)
+
+    if (width < 768) {
+      const document = page.getByRole('combobox', { name: 'Tipo de comprobante' })
+      await expect(document.getByRole('option', { name: 'Boleta', exact: true })).toBeDisabled()
+      await expect(document.getByRole('option', { name: 'Factura', exact: true })).toBeDisabled()
+      await document.selectOption('QUOTATION')
+      await expect(page.getByRole('button', { name: 'Generar cotización' })).toBeVisible()
+      await document.selectOption('RECEIPT')
+      await expect(firstItem.getByRole('button', { name: product.productName })).toBeVisible()
+    }
 
     const comments = page.getByRole('textbox', { name: 'Comentarios' })
     const commentsToggle = page.getByText('Comentarios', { exact: true })

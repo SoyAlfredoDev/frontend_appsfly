@@ -439,10 +439,6 @@ export default function NewSalePage() {
     }
   };
   // ── Table handlers ──────────────────────────────────
-  const newRow = () => {
-    setDataTable((prev) => [...prev, createEmptyRow()]);
-  };
-
   const handleDeleteRow = (idToRemove) => {
     setDataTable((prev) => {
       const updated = prev.filter((item) => item.saleDetailId !== idToRemove);
@@ -470,40 +466,31 @@ export default function NewSalePage() {
     setTotal(newTotal);
   };
 
-  const handleChangeSelect = (e, index) => {
-    const value = e.target.value;
-    const selectedProductService = productsServices.find(
-      (p) => p.productId === value || p.serviceId === value,
+  const handleChangeSelect = (catalogId, rowId) => {
+    const selected = productsServices.find(
+      (item) => item.productId === catalogId || item.serviceId === catalogId,
     );
-    if (selectedProductService) {
-      const updatedDataTable = [...dataTable];
-      updatedDataTable[index].saleDetailSKU =
-        selectedProductService.productSKU ||
-        selectedProductService.serviceSKU ||
-        "";
-      updatedDataTable[index].saleDetailProductServiceId = value;
-      updatedDataTable[index].saleDetailPrice = Number(
-        selectedProductService.productPrice ||
-          selectedProductService.servicePrice ||
-          0,
-      );
-      updatedDataTable[index].saleDetailTotal =
-        updatedDataTable[index].saleDetailPrice *
-        Number(updatedDataTable[index].saleDetailAmount);
-      updatedDataTable[index].saleDetailType = selectedProductService.productId
-        ? "PRODUCT"
-        : "SERVICE";
-      updatedDataTable[index].saleDetailPriceFixed =
-        selectedProductService.productPriceFixed ??
-        selectedProductService.servicePriceFixed ??
-        true;
-      setDataTable(updatedDataTable);
-      const newTotal = updatedDataTable.reduce(
-        (sum, item) => sum + Number(item.saleDetailTotal),
-        0,
-      );
-      setTotal(newTotal);
-    }
+    if (!selected) return;
+
+    const index = dataTable.findIndex((row) =>
+      rowId ? row.saleDetailId === rowId : !row.saleDetailProductServiceId,
+    );
+    if (rowId && index === -1) return;
+
+    const rows = [...dataTable];
+    const row = rows[index] ?? createEmptyRow();
+    const price = Number(selected.productPrice || selected.servicePrice || 0);
+    rows[index === -1 ? rows.length : index] = {
+      ...row,
+      saleDetailSKU: selected.productSKU || selected.serviceSKU || "",
+      saleDetailProductServiceId: catalogId,
+      saleDetailPrice: price,
+      saleDetailTotal: price * Number(row.saleDetailAmount),
+      saleDetailType: selected.productId ? "PRODUCT" : "SERVICE",
+      saleDetailPriceFixed: selected.productPriceFixed ?? selected.servicePriceFixed ?? true,
+    };
+    setDataTable(rows);
+    setTotal(rows.reduce((sum, item) => sum + Number(item.saleDetailTotal), 0));
   };
 
   const handleProductScan = useCallback(
@@ -992,7 +979,7 @@ export default function NewSalePage() {
                     Comprobante
                   </p>
                   <ReceiptTypeSelector
-                    variant="compact"
+                    variant="responsive"
                     value={documentType}
                     onChange={setDocumentType}
                     disabled={isLoading}
@@ -1022,6 +1009,7 @@ export default function NewSalePage() {
                     onCustomerCreated={handleCreated}
                     disabled={blockSalesRegistration}
                     showLabel={false}
+                    searchPlaceholder="Buscar cliente"
                     viewCustomerHref={
                       dataSale.saleCustomerId ? `/customers/${dataSale.saleCustomerId}` : null
                     }
@@ -1042,10 +1030,9 @@ export default function NewSalePage() {
               <SaleRegisterItems
                 rows={dataTable}
                 productsServices={productsServices}
-                disabled={blockSalesRegistration}
+                disabled={blockSalesRegistration || isLoading}
                 scanEnabled={!blockSalesRegistration && !isLoading}
                 onScan={handleProductScan}
-                onAdd={newRow}
                 onSelectProduct={handleChangeSelect}
                 onAmountStep={handleAmountStep}
                 onAmountInput={handleOnInput}
@@ -1224,7 +1211,7 @@ export default function NewSalePage() {
               disabled={isLoading || !canFinalizeSale}
             >
               <FaSave aria-hidden="true" />
-              {isLoading ? "Procesando..." : isQuotationMode ? "Generar" : "Finalizar"}
+              {isLoading ? "Procesando..." : submitActionLabel}
             </button>
           </div>
         </>

@@ -33,6 +33,18 @@
   align-items: start;
 }
 
+.sale-register-document {
+  width: 100%;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--sale-line);
+  border-radius: 0.6rem;
+  background-color: white;
+  color: var(--color-dark);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
 .sale-register-editor .sale-register-items {
   border-block-start: 0;
 }
@@ -80,6 +92,32 @@
 
 .sale-register-bottom {
   display: flex;
+}
+
+@media (width < 48rem) {
+  .sale-register-workspace {
+    gap: 0.75rem;
+    margin-block-start: 0.625rem;
+  }
+
+  .sale-register-intake {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.5rem;
+    padding: 0.625rem 0.75rem;
+  }
+
+  .sale-register-notes,
+  .sale-register-summary,
+  .sale-register-methods,
+  .sale-register-delivery {
+    padding-inline: 0.75rem;
+  }
+}
+
+.sale-register .register-customer-name {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 @media (62rem <= width < 80rem) {

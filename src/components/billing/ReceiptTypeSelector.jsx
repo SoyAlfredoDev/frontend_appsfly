@@ -50,34 +50,55 @@ export function isQuotationDocumentType(documentType) {
 }
 
 export default function ReceiptTypeSelector({ value, onChange, disabled = false, variant = "default" }) {
-    if (variant === "compact") {
+    if (variant === "compact" || variant === "responsive") {
         return (
-            <div className="flex items-center gap-2 flex-wrap" role="radiogroup" aria-label="Tipo de comprobante">
-                {OPTIONS.map((option) => {
-                    const selected = value === option.id;
-                    const isDisabled = disabled || option.disabled;
-                    return (
-                        <button
-                            key={option.id}
-                            type="button"
-                            disabled={isDisabled}
-                            onClick={() => !isDisabled && onChange(option.id)}
-                            title={option.title}
-                            role="radio"
-                            aria-checked={selected}
-                            className={`min-h-9 px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold border transition-all touch-manipulation ${
-                                isDisabled
-                                    ? "opacity-45 cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400"
-                                    : selected
-                                      ? "border-primary bg-primary text-white shadow-sm"
-                                      : "border-slate-200 bg-white text-slate-600 active:bg-slate-50"
-                            }`}
-                        >
-                            {RECEIPT_SHORT_LABELS[option.id]}
-                        </button>
-                    );
-                })}
-            </div>
+            <>
+                {variant === "responsive" && (
+                    <select
+                        className="sale-register-document md:hidden"
+                        aria-label="Tipo de comprobante"
+                        value={value}
+                        onChange={(event) => onChange(event.currentTarget.value)}
+                        disabled={disabled}
+                    >
+                        {OPTIONS.map((option) => (
+                            <option key={option.id} value={option.id} disabled={option.disabled}>
+                                {RECEIPT_SHORT_LABELS[option.id]}
+                            </option>
+                        ))}
+                    </select>
+                )}
+                <div
+                    className={`${variant === "responsive" ? "hidden md:flex" : "flex"} items-center gap-2 flex-wrap`}
+                    role="radiogroup"
+                    aria-label="Tipo de comprobante"
+                >
+                    {OPTIONS.map((option) => {
+                        const selected = value === option.id;
+                        const isDisabled = disabled || option.disabled;
+                        return (
+                            <button
+                                key={option.id}
+                                type="button"
+                                disabled={isDisabled}
+                                onClick={() => !isDisabled && onChange(option.id)}
+                                title={option.title}
+                                role="radio"
+                                aria-checked={selected}
+                                className={`min-h-9 px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold border transition-all touch-manipulation ${
+                                    isDisabled
+                                        ? "opacity-45 cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400"
+                                        : selected
+                                          ? "border-primary bg-primary text-white shadow-sm"
+                                          : "border-slate-200 bg-white text-slate-600 active:bg-slate-50"
+                                }`}
+                            >
+                                {RECEIPT_SHORT_LABELS[option.id]}
+                            </button>
+                        );
+                    })}
+                </div>
+            </>
         );
     }
 

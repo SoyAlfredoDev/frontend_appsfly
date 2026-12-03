@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
 
+async function addSaleItem(page: Page, sku: string) {
+  await page.getByRole('button', { name: 'Agregar ítem', exact: true }).click()
+  const catalog = page.getByRole('dialog', { name: 'Agregar producto o servicio' })
+  await catalog.getByRole('searchbox', { name: 'Buscar en el catálogo' }).fill(sku)
+  await catalog.getByRole('button', { name: new RegExp(`SKU ${sku}$`) }).click()
+}
+
 async function mockBusiness(
   page: Page,
   businessType: 'general' | 'optics' | 'clothing_store' | 'hardware_store',
@@ -58,7 +65,7 @@ async function mockBusiness(
   ]
   let refundedAt: string | null = null
   await page.addInitScript(() => localStorage.setItem('token', 'qa-business-session'))
-  await page.route('**/api/**', async (route) => {
+  await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {
     const path = new URL(route.request().url()).pathname.replace(/^\/api/, '')
     let data: unknown = []
     if (path === '/verify') data = { id: 'qa-owner' }
@@ -243,12 +250,9 @@ for (const businessType of ['general', 'hardware_store'] as const) {
   test(`${businessType} registra una venta con saldo por cobrar`, async ({ page }) => {
     await mockBusiness(page, businessType)
     await page.goto('/sales/register')
-    await page
-      .getByPlaceholder('Buscar por nombre, RUT, teléfono o correo...')
-      .filter({ visible: true })
-      .fill('Ana')
+    await page.getByRole('textbox', { name: 'Buscar cliente' }).fill('Ana')
     await page.getByRole('button', { name: /Ana Pérez/ }).click()
-    await page.locator('select:has(option[value="product-a"]):visible').selectOption('product-a')
+    await addSaleItem(page, businessType === 'hardware_store' ? 'TOR-1' : 'CUAD-1')
     await page.getByRole('button', { name: /^Finalizar(?: venta)?$/ }).click()
     const saved = page.waitForResponse(
       (response) => new URL(response.url()).pathname === '/api/sales/general',
@@ -297,12 +301,9 @@ test('tienda de ropa registra y vende la talla seleccionada y filtra su stock', 
   ).toBeVisible()
 
   await page.goto('/sales/register')
-  await page
-    .getByPlaceholder('Buscar por nombre, RUT, teléfono o correo...')
-    .filter({ visible: true })
-    .fill('Ana')
+  await page.getByRole('textbox', { name: 'Buscar cliente' }).fill('Ana')
   await page.getByRole('button', { name: /Ana Pérez/ }).click()
-  await page.locator('select:has(option[value="pol-M"]):visible').selectOption('pol-M')
+  await addSaleItem(page, 'POL-M')
   await page.getByRole('button', { name: /^Finalizar(?: venta)?$/ }).click()
   await page.getByRole('button', { name: 'Confirmar venta', exact: true }).click()
   await expect(page.getByText('La venta se registró correctamente.')).toBeVisible()

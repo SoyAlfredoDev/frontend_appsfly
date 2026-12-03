@@ -42,6 +42,7 @@ export default function RegisterCustomerBar({
   viewCustomerHref = null,
   className = "",
   showLabel = true,
+  searchPlaceholder = "Buscar por nombre, RUT, teléfono o correo...",
 }) {
   const dropdownRef = useRef(null);
   const fieldRef = useRef(null);
@@ -124,7 +125,7 @@ export default function RegisterCustomerBar({
                     {selectedCustomer.customerFirstName?.charAt(0)?.toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-gray-900 truncate">
+                    <p className="register-customer-name text-sm font-semibold text-gray-900 truncate">
                       {selectedCustomer.customerFirstName}{" "}
                       {selectedCustomer.customerLastName}
                     </p>
@@ -152,7 +153,7 @@ export default function RegisterCustomerBar({
                   <input
                     type="text"
                     className={`${REGISTER_CUSTOMER_SEARCH_INPUT} pl-7 text-base md:text-sm`}
-                    placeholder="Buscar por nombre, RUT, teléfono o correo..."
+                    placeholder={searchPlaceholder}
                     value={customerSearch}
                     onChange={(e) => onSearchChange(e.target.value)}
                     onFocus={onOpenDropdown}
