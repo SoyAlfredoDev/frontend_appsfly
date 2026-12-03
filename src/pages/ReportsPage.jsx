@@ -20,6 +20,7 @@ import {
     CustomerPurchasesFilters,
     CustomerPurchasesPreview,
 } from "../components/reports/CustomerPurchasesReport";
+import ItemSalesReport from "../components/reports/ItemSalesReport";
 import { useAuth } from "../context/authContext.jsx";
 import {
     KPI_CARD,
@@ -87,6 +88,14 @@ const REPORT_CATALOG = [
         icon: FaUserTie,
         iconClass: "p-3 bg-violet-100 rounded-xl text-violet-600",
         accent: "border-violet-200 hover:border-violet-300",
+    },
+    {
+        id: "item-sales",
+        title: "Ventas por producto o servicio",
+        description: "Unidades, monto vendido y ventas que incluyen el ítem seleccionado.",
+        icon: FaBoxes,
+        iconClass: KPI_ICON_PRIMARY,
+        accent: "border-primary/20 hover:border-primary/40",
     },
     {
         id: "customer-purchases",
@@ -743,6 +752,7 @@ export default function ReportsPage() {
         reportData.reportType === activeReport;
 
     const activeMeta = REPORT_CATALOG.find((r) => r.id === activeReport);
+    const isItemSales = activeReport === "item-sales";
     const isCustomerPurchases = activeReport === "customer-purchases";
     const isBusy = loading || exporting;
 
@@ -752,10 +762,7 @@ export default function ReportsPage() {
             subtitle="Analítica y exportación de documentos — consultas bajo demanda"
         >
             <p className="text-sm text-slate-500">
-                Selecciona un reporte para configurar filtros. Los datos solo se consultan cuando presionas
-                <span className="font-medium text-slate-700"> Ver reporte </span>
-                o
-                <span className="font-medium text-slate-700"> Descargar</span>.
+                Selecciona un reporte y configura los filtros para consultar sus resultados.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -805,9 +812,11 @@ export default function ReportsPage() {
                                         Parámetros — {activeMeta.title}
                                     </h2>
                                     <p className="text-xs text-gray-500 mt-0.5">
-                                        {isCustomerPurchases
-                                            ? "Selecciona las fechas de compra"
-                                            : "Configura el periodo y el formato de exportación"}
+                                        {isItemSales
+                                            ? "Selecciona las fechas y busca un ítem del catálogo"
+                                            : isCustomerPurchases
+                                              ? "Selecciona las fechas de compra"
+                                              : "Configura el periodo y el formato de exportación"}
                                     </p>
                                 </div>
                                 <button
@@ -820,6 +829,11 @@ export default function ReportsPage() {
                                 </button>
                             </div>
 
+                            {isItemSales ? (
+                                <div className="card-body">
+                                    <ItemSalesReport key={businessId} defaults={inventoryDefaults} />
+                                </div>
+                            ) : (
                             <div className="card-body space-y-6">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                     {activeReport === "monthly-sales" && (
@@ -1160,6 +1174,7 @@ export default function ReportsPage() {
                                     </button>
                                 </div>
                             </div>
+                            )}
                         </div>
                     </motion.div>
                 )}

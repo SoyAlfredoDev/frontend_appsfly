@@ -65,7 +65,7 @@ async function mockBusiness(
   ]
   let refundedAt: string | null = null
   await page.addInitScript(() => localStorage.setItem('token', 'qa-business-session'))
-  await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const path = new URL(route.request().url()).pathname.replace(/^\/api/, '')
     let data: unknown = []
     if (path === '/verify') data = { id: 'qa-owner' }

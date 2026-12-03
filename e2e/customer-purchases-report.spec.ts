@@ -49,7 +49,7 @@ test('descarga las compras con ambos filtros y conserva el negocio de la sesión
   page,
 }) => {
   const reportRequests: { businessId: string; excludeRepurchases: boolean }[] = []
-  await context.route('**/api/**', async (route) => {
+  await context.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
     const url = new URL(request.url())
     const path = url.pathname.replace(/^\/api/, '')
