@@ -6,12 +6,22 @@ import {
   TABLE_INPUT,
 } from "../../utils/expenseUiPatterns.js";
 
-function ProductSelect({ productsServices, value, onChange, mobile = false }) {
+function ProductSelect({
+  productsServices,
+  value,
+  onChange,
+  mobile = false,
+  disabled = false,
+  label,
+  className = "",
+}) {
   return (
     <select
-      className={`${mobile ? FLAT_INPUT : TABLE_INPUT} font-medium`}
+      className={`${mobile ? FLAT_INPUT : TABLE_INPUT} font-medium ${className}`}
       onChange={onChange}
       value={value || ""}
+      disabled={disabled}
+      aria-label={label}
     >
       <option value="">Seleccionar producto o servicio...</option>
       <optgroup label="Productos">
@@ -39,7 +49,7 @@ function ProductSelect({ productsServices, value, onChange, mobile = false }) {
   );
 }
 
-function QuantityStepper({ amount, onStep, onInput, mobile = false }) {
+function QuantityStepper({ amount, onStep, onInput, mobile = false, disabled = false }) {
   const btnClass = mobile
     ? `${FLAT_TAP_TARGET} bg-gray-100 text-gray-600 active:bg-gray-200`
     : "w-8 h-8 flex items-center justify-center rounded-l-md bg-slate-100 text-slate-500 hover:bg-slate-200 text-xs";
@@ -59,7 +69,7 @@ function QuantityStepper({ amount, onStep, onInput, mobile = false }) {
         type="button"
         onClick={() => onStep(-1)}
         className={`${btnClass} ${mobile ? "" : "rounded-l-md"}`}
-        disabled={amount <= 1}
+        disabled={disabled || amount <= 1}
         aria-label="Disminuir cantidad"
       >
         <FaMinus className="text-[9px]" />
@@ -72,12 +82,14 @@ function QuantityStepper({ amount, onStep, onInput, mobile = false }) {
         value={amount}
         onInput={onInput}
         aria-label="Cantidad"
+        disabled={disabled}
       />
       <button
         type="button"
         onClick={() => onStep(1)}
         className={`${btnClass} ${mobile ? "" : "rounded-r-md"}`}
         aria-label="Aumentar cantidad"
+        disabled={disabled}
       >
         <FaPlus className="text-[9px]" />
       </button>

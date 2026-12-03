@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import RegisterPayments from "./RegisterPayments";
+import "./RegisterPayments.css";
 import { v4 as uuidv4 } from 'uuid';
 import { FaPlus } from "react-icons/fa";
 import { motion as Motion, AnimatePresence } from "framer-motion";
@@ -70,7 +71,7 @@ export default function CardRegisterPayments({
 
     return (
         <div className="flex flex-col h-full">
-            <div className="flex-1 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+            <div className="sale-payment-list min-w-0 flex-1 space-y-2 overflow-y-auto pr-1 custom-scrollbar">
                 <AnimatePresence initial={false}>
                     {payments.map((payment) => (
                         <Motion.div

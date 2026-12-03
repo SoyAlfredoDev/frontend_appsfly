@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FaTimes, FaCreditCard, FaMoneyBillWave, FaExchangeAlt } from "react-icons/fa";
+import { FaTimes, FaCreditCard, FaMoneyBillWave, FaExchangeAlt, FaChevronDown } from "react-icons/fa";
 
 export default function RegisterPayments({
     sendDetailPayment,
@@ -41,7 +41,7 @@ export default function RegisterPayments({
         const newData = {
             paymentId: paymentId,
             methodId: newMethodId,
-            amount: payment.amount
+            amount: lockAmount ? amount : payment.amount
         };
         setPayment(newData);
         sendDetailPayment(newData);
@@ -62,41 +62,50 @@ export default function RegisterPayments({
 
     return (
         <div
-            className={`flex flex-col gap-2 rounded-md border border-gray-200 bg-gray-50/50 p-2 ${
-                mobile ? "" : "sm:flex-row sm:items-center sm:gap-2 sm:p-2"
-            } ${mobile ? "!border-0 !bg-transparent !p-0 !gap-1.5" : ""}`}
+            className={`sale-payment-row grid min-w-0 grid-cols-1 items-center gap-2 rounded-md border border-gray-200 bg-gray-50/50 p-2 ${
+                mobile ? "!border-0 !bg-transparent !p-0 !gap-1.5" : ""
+            }`}
         >
-            <div className="flex gap-3 items-center flex-1 min-w-0">
+            <div className="flex min-w-0 items-center gap-2">
                 <div
-                    className={`flex-shrink-0 ${iconSize} rounded-xl bg-white border border-slate-200 flex items-center justify-center`}
+                    aria-hidden="true"
+                    className={`shrink-0 ${iconSize} rounded-xl bg-white border border-slate-200 flex items-center justify-center`}
                 >
                     {selectedMethod ? selectedMethod.icon : <FaCreditCard className="text-slate-300 text-sm" />}
                 </div>
 
-                <select
-                    className={`select-field ${fieldHeight} flex-1 min-w-0 font-medium rounded-xl`}
-                    value={payment.methodId}
-                    onChange={handleMethodChange}
-                    required={required}
-                >
-                    <option value="">{required ? "Método de pago *" : "Método de pago..."}</option>
-                    {methods.map((m) => (
-                        <option key={m.methodId} value={m.methodId}>
-                            {m.methodName}
-                        </option>
-                    ))}
-                </select>
+                <div className="relative min-w-0 flex-1">
+                    <select
+                        aria-label="Método de pago"
+                        className={`select-field ${fieldHeight} pr-8 font-medium rounded-xl`}
+                        value={payment.methodId}
+                        onChange={handleMethodChange}
+                        required={required}
+                    >
+                        <option value="">{required ? "Método de pago *" : "Método de pago..."}</option>
+                        {methods.map((m) => (
+                            <option key={m.methodId} value={m.methodId}>
+                                {m.methodName}
+                            </option>
+                        ))}
+                    </select>
+                    <FaChevronDown
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500"
+                    />
+                </div>
             </div>
 
-            <div className="flex gap-3 items-center">
+            <div className="flex min-w-0 items-center gap-2">
                 <div className="relative flex-1 min-w-0">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-medium">$</span>
+                    <span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-medium">$</span>
                     <input
                         type="number"
                         inputMode="decimal"
                         placeholder="0"
                         step={1}
-                        value={payment.amount}
+                        aria-label="Monto del pago"
+                        value={lockAmount ? amount : payment.amount}
                         onChange={handleAmountChange}
                         readOnly={lockAmount}
                         required={required}

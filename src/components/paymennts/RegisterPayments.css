@@ -1,0 +1,14 @@
+.sale-payment-list {
+  container: sale-payment-list / inline-size;
+}
+
+.sale-payment-row .select-field,
+.sale-payment-row .input-field {
+  padding-block: 0;
+}
+
+@container sale-payment-list (min-width: 25rem) {
+  .sale-payment-row {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}

@@ -13,7 +13,6 @@ import { createSaleGeneral } from "../../utils/createSale.js";
 import { createQuotationGeneral } from "../../utils/createQuotation.js";
 import { issueTaxDocumentRequest } from "../../api/taxDocuments.js";
 import ReceiptTypeSelector, {
-  RECEIPT_SHORT_LABELS,
   isQuotationDocumentType,
 } from "../../components/billing/ReceiptTypeSelector.jsx";
 import SendDocumentEmailOption from "../../components/sales/SendDocumentEmailOption.jsx";
@@ -25,7 +24,6 @@ import {
   buildSaleWhatsAppShareUrl,
 } from "../../utils/saleShare.js";
 import FacturaReceiverForm from "../../components/billing/FacturaReceiverForm.jsx";
-import BarcodeScanListener from "../../components/scan/BarcodeScanListener.jsx";
 import { validateSaleStockLines, formatSaleStockErrors } from "../../utils/validateSaleStock.js";
 import { isCreditSalesEnabled, isDeliveryControlEnabled } from "../../utils/businessReceiptSettings.js";
 import useDebouncedValue from "../../hooks/useDebouncedValue.js";
@@ -38,14 +36,10 @@ import {
 import { v4 as uuidv4 } from "uuid";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import {
-  FaPlus,
-  FaTrash,
   FaCalendarAlt,
   FaUserTie,
   FaSave,
-  FaBoxOpen,
   FaChevronLeft,
-  FaMinus,
   FaLock,
   FaExclamationTriangle,
 } from "react-icons/fa";
@@ -55,33 +49,19 @@ import DailyClosureForm, { pendingClosureDays } from "../../components/sales/Dai
 import useTenantPermissions from "../../hooks/useTenantPermissions.js";
 import { resolveBusinessTimezone } from "../../utils/businessTime.js";
 import { useAbortEffect, isAbortError } from "../../hooks/useAbortEffect.js";
-import { useMatchMedia } from "../../hooks/useMatchMedia.js";
-import { SaleLineItemMobileCard } from "../../components/sales/SaleRegisterLineItem.jsx";
+import { SaleRegisterItems } from "../../components/sales/SaleRegisterItems";
+import "./NewSalePage.css";
 import RegisterCustomerBar from "../../components/sales/RegisterCustomerBar.jsx";
-import FormFlatSection from "../../components/forms/FormFlatSection.jsx";
 import { DetailFieldsSkeleton, TableRowsSkeleton } from "../../components/ui/DataSkeleton.tsx";
 import {
   PRIMARY_BTN,
   PRIMARY_BTN_BLOCK,
-  TABLE_WRAPPER_FULL,
-  TABLE_TOOLBAR,
   TABLE_INPUT,
   TABLE_SECTION_TITLE,
   TABLE_SECTION_SUB,
-  THEAD,
-  TH,
-  TD,
-  TD_MUTED,
-  TD_AMOUNT,
-  TR_ROW,
-  TBODY,
-  ACTION_DELETE,
   FLAT_PAGE_HEADER,
   FLAT_META_TEXT,
-  FLAT_MOBILE_SCROLL,
-  FLAT_INPUT,
   FLAT_TAP_TARGET,
-  formatRecordCount,
 } from "../../utils/expenseUiPatterns.js";
 
 // ── Empty row factory ──────────────────────────────────
@@ -184,7 +164,6 @@ export default function NewSalePage() {
   const pendingDay = pendingClosureDays(closureBlock)[0];
   /** Ventas bloqueadas por cierre; las cotizaciones siguen habilitadas. */
   const blockSalesRegistration = isSalesBlocked && !isQuotationMode;
-  const isDesktopLayout = useMatchMedia("(min-width: 768px)");
 
   const salePaymentComplete = useMemo(
     () =>
@@ -888,91 +867,53 @@ export default function NewSalePage() {
     }
   };
 
-  // ── Loading skeleton ────────────────────────────────
-  if (isDataLoading) {
-    const registerTitle = isQuotationMode ? "Nueva cotización" : "Nueva Venta";
-    return (
-      <div className="flex flex-col w-full h-[calc(100dvh-3.5rem)] md:h-dvh bg-surface">
-        <div className={FLAT_PAGE_HEADER}>
-          <div className="px-3 py-2 md:px-4 flex items-center gap-2 border-b border-gray-100">
-            <Link
-              to={isQuotationMode ? "/quotations" : "/sales"}
-              className={`${FLAT_TAP_TARGET} -ml-1 text-gray-500 rounded-md`}
-              aria-label={isQuotationMode ? "Volver a cotizaciones" : "Volver a ventas"}
-            >
-              <FaChevronLeft className="text-sm" />
-            </Link>
-            <div className="min-w-0 flex-1">
-              <h1 className="text-base font-bold text-dark leading-tight">{registerTitle}</h1>
-              <p className="text-[11px] text-gray-400">{todayDate}</p>
-            </div>
+  const displayedPayments = requireFullPayment && !salePaymentComplete ? 0 : totalPayments;
+  const displayedBalance = total - displayedPayments;
+  const paidPercentage =
+    total > 0 ? Math.min(100, Math.round((displayedPayments / total) * 100)) : 0;
+  const itemCount = dataTable.filter((row) => row.saleDetailProductServiceId).length;
+
+  return (
+    <div className="sale-register flex min-h-[calc(100dvh-3.5rem)] w-full min-w-0 flex-col bg-surface md:min-h-dvh">
+      <header className={FLAT_PAGE_HEADER}>
+        <div className="flex items-center gap-2 px-3 py-2 md:gap-3 md:px-4">
+          <Link
+            to="/sales"
+            className={`${FLAT_TAP_TARGET} -ml-1 rounded-md text-gray-500 hover:text-gray-700`}
+            aria-label="Volver a ventas"
+          >
+            <FaChevronLeft aria-hidden="true" className="text-sm" />
+          </Link>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-base font-bold leading-tight text-dark">Nueva Venta</h1>
+            <p className="text-xs text-gray-500 md:hidden">{todayDate}</p>
+            <p className="hidden text-xs text-gray-500 md:block">
+              Registra productos, servicios y comprobante
+            </p>
           </div>
+          <div className="hidden min-w-0 flex-wrap justify-end gap-x-4 gap-y-1 md:flex">
+            <span className={FLAT_META_TEXT}>
+              <FaCalendarAlt aria-hidden="true" className="text-primary" /> {todayDate}
+            </span>
+            <span className={FLAT_META_TEXT}>
+              <FaUserTie aria-hidden="true" className="text-secondary" />
+              {formatName(user?.userFirstName)} {formatName(user?.userLastName)}
+            </span>
+          </div>
+          <div id="sale-register-assistant" className="shrink-0 empty:hidden" />
         </div>
-        <div className="flex-1 overflow-auto p-4 space-y-4">
+      </header>
+
+      {isDataLoading ? (
+        <div className="space-y-4 p-4">
           <DetailFieldsSkeleton label="Cargando datos del registro" fields={4} />
           <TableRowsSkeleton label="Cargando catálogo" />
         </div>
-      </div>
-    );
-  }
-
-  // ── Paid percentage for visual indicator ─────────────
-  const paidPercentage =
-    total > 0 ? Math.min(100, Math.round((totalPayments / total) * 100)) : 0;
-
-  const itemCount = dataTable.filter((d) => d.saleDetailProductServiceId).length;
-
-  return (
-    <div className="flex flex-col w-full h-[calc(100dvh-3.5rem)] md:h-dvh bg-surface md:pb-0">
-        {/* Header plano */}
-        <Motion.div className={FLAT_PAGE_HEADER}>
-          <div className="md:hidden px-3 py-2 flex items-center gap-2 border-b border-gray-100">
-            <Link
-              to="/sales"
-              className={`${FLAT_TAP_TARGET} -ml-1 text-gray-500 rounded-md`}
-              title="Volver"
-              aria-label="Volver a ventas"
-            >
-              <FaChevronLeft className="text-sm" />
-            </Link>
-            <div className="min-w-0 flex-1">
-              <h1 className="text-base font-bold text-dark leading-tight">Nueva Venta</h1>
-              <p className="text-[11px] text-gray-400">{todayDate}</p>
-            </div>
-          </div>
-
-          <div className="hidden md:block px-4 py-2 border-b border-gray-100">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2 min-w-0">
-                <Link
-                  to="/sales"
-                  className="p-1.5 text-gray-400 hover:text-gray-600 rounded-md transition-colors shrink-0"
-                  title="Volver a Ventas"
-                >
-                  <FaChevronLeft className="text-sm" />
-                </Link>
-                <div className="min-w-0">
-                  <h1 className="text-base font-bold text-dark">Nueva Venta</h1>
-                  <p className="text-[11px] text-gray-400">
-                    Registra productos, servicios y comprobante
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-4 shrink-0">
-                <span className={FLAT_META_TEXT}>
-                  <FaCalendarAlt className="text-primary" /> {todayDate}
-                </span>
-                <span className={FLAT_META_TEXT}>
-                  <FaUserTie className="text-secondary" />
-                  {formatName(user?.userFirstName)} {formatName(user?.userLastName)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="hidden md:grid md:grid-cols-12 md:gap-4 md:px-4 md:py-2 md:items-end">
-            <div className="col-span-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1">
+      ) : (
+        <>
+          <div className="sale-register-intake gap-x-4 gap-y-3 border-b border-gray-200 bg-white px-3 py-3 md:px-4">
+            <div className="min-w-0">
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
                 Comprobante
               </p>
               <ReceiptTypeSelector
@@ -982,8 +923,8 @@ export default function NewSalePage() {
                 disabled={isLoading}
               />
             </div>
-            <div className="col-span-8">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1">
+            <div className="min-w-0">
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
                 Cliente
               </p>
               <RegisterCustomerBar
@@ -1005,18 +946,16 @@ export default function NewSalePage() {
                 filteredCustomers={filteredCustomers}
                 onCustomerCreated={handleCreated}
                 disabled={blockSalesRegistration}
-                isActive={isDesktopLayout}
+                showLabel={false}
                 viewCustomerHref={
-                  dataSale.saleCustomerId
-                    ? `/customers/${dataSale.saleCustomerId}`
-                    : null
+                  dataSale.saleCustomerId ? `/customers/${dataSale.saleCustomerId}` : null
                 }
               />
             </div>
           </div>
 
           {documentType === "FACTURA" && (
-            <div className="hidden md:block px-4 py-2 border-t border-gray-100">
+            <div className="border-b border-gray-200 bg-white px-3 py-3 md:px-4">
               <FacturaReceiverForm
                 value={facturaReceiver}
                 onChange={setFacturaReceiver}
@@ -1024,560 +963,194 @@ export default function NewSalePage() {
               />
             </div>
           )}
-        </Motion.div>
 
-        {/* Banner de bloqueo por cierre pendiente o día cerrado */}
-        <AnimatePresence>
-          {isSalesBlocked && (
-            <Motion.div
-              initial={{ opacity: 0, scale: 0.96, y: -10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: -10 }}
-              transition={{ duration: 0.28, ease: "easeOut" }}
-              className="flex-none mx-3 md:mx-6 mt-3 md:mt-4 rounded-lg md:rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 shadow-sm overflow-hidden"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 md:gap-4 p-3 md:p-5">
-                <div className="flex items-start gap-3 flex-1 min-w-0">
-                  <div className="flex-shrink-0 w-9 h-9 md:w-12 md:h-12 rounded-lg md:rounded-xl bg-amber-100 flex items-center justify-center">
-                    <FaExclamationTriangle className="text-amber-600 text-base md:text-xl" />
+          {/* Banner de bloqueo por cierre pendiente o día cerrado */}
+          <AnimatePresence>
+            {isSalesBlocked && (
+              <Motion.div
+                initial={{ opacity: 0, scale: 0.96, y: -10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: -10 }}
+                transition={{ duration: 0.28, ease: "easeOut" }}
+                className="flex-none mx-3 md:mx-6 mt-3 md:mt-4 rounded-lg md:rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 shadow-sm overflow-hidden"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 md:gap-4 p-3 md:p-5">
+                  <div className="flex items-start gap-3 flex-1 min-w-0">
+                    <div className="flex-shrink-0 w-9 h-9 md:w-12 md:h-12 rounded-lg md:rounded-xl bg-amber-100 flex items-center justify-center">
+                      <FaExclamationTriangle className="text-amber-600 text-base md:text-xl" />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-sm md:text-base font-bold text-gray-900">
+                        Operación bloqueada
+                      </h2>
+                      <p className="text-xs md:text-sm text-gray-600 mt-0.5 leading-relaxed">
+                        {closureBlock?.error === "DAY_CLOSED" ? (
+                          closureBlock.message
+                        ) : (
+                          <>
+                            Se requiere el cierre diario del día{" "}
+                            <span className="font-semibold text-gray-800">
+                              {formatPendingClosureDate(pendingDay ?? closureBlock?.fechaPendiente)}
+                            </span>{" "}
+                            antes de registrar nuevas ventas.
+                          </>
+                        )}
+                      </p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <h2 className="text-sm md:text-base font-bold text-gray-900">
-                      Operación bloqueada
-                    </h2>
-                    <p className="text-xs md:text-sm text-gray-600 mt-0.5 leading-relaxed">
-                      {closureBlock?.error === "DAY_CLOSED" ? (
-                        closureBlock.message
-                      ) : (
-                        <>
-                          Se requiere el cierre diario del día{" "}
-                          <span className="font-semibold text-gray-800">
-                            {formatPendingClosureDate(pendingDay ?? closureBlock?.fechaPendiente)}
-                          </span>{" "}
-                          antes de registrar nuevas ventas.
-                        </>
-                      )}
-                    </p>
-                  </div>
-                </div>
-                {pendingDay && !arqueoDay && can("daily-closures:execute") && (
-                  <div className="flex flex-col sm:flex-row gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setArqueoDay(pendingDay)}
-                      className={PRIMARY_BTN}
-                    >
-                      <FaLock />
-                      Realizar cierre diario
-                    </button>
-                    <Link
-                      to="/sales/dailySales"
-                      className={`${PRIMARY_BTN} justify-center bg-white !text-primary border border-primary hover:bg-primary/5`}
-                    >
-                      Ir a Cierres
-                    </Link>
-                  </div>
-                )}
-              </div>
-              {arqueoDay && (
-                <DailyClosureForm
-                  day={arqueoDay}
-                  timeZone={resolveBusinessTimezone(business)}
-                  onCancel={() => setArqueoDay(null)}
-                  onSaved={async () => {
-                    setArqueoDay(null);
-                    await checkSalesClosureStatus();
-                  }}
-                />
-              )}
-            </Motion.div>
-          )}
-        </AnimatePresence>
-
-        <div
-          className={`flex-1 flex flex-col min-h-0 overflow-hidden transition-opacity ${
-            blockSalesRegistration ? "pointer-events-none opacity-45 select-none" : ""
-          }`}
-        >
-
-        {/* Items — tarjetas móvil / tabla desktop */}
-        <div className="flex-1 min-h-0 overflow-y-auto w-full scroll-pb-36 md:scroll-pb-0">
-          {/* Móvil — layout plano */}
-          <div className={FLAT_MOBILE_SCROLL}>
-            <FormFlatSection title="Cliente">
-              <RegisterCustomerBar
-                selectedCustomer={selectedCustomer}
-                selectedCustomerId={dataSale.saleCustomerId}
-                customerSearch={customerSearch}
-                isDropdownOpen={isCustomerDropdownOpen}
-                onSearchChange={(value) => {
-                  setCustomerSearch(value);
-                  setIsCustomerDropdownOpen(true);
-                }}
-                onOpenDropdown={() => setIsCustomerDropdownOpen(true)}
-                onCloseDropdown={() => setIsCustomerDropdownOpen(false)}
-                onSelectCustomer={handleChangeCustomerSelect}
-                onClearCustomer={() => {
-                  setSelectedCustomerCache(null);
-                  setDataSale((prev) => ({ ...prev, saleCustomerId: null }));
-                }}
-                filteredCustomers={filteredCustomers}
-                onCustomerCreated={handleCreated}
-                disabled={blockSalesRegistration}
-                isActive={!isDesktopLayout}
-                viewCustomerHref={
-                  dataSale.saleCustomerId
-                    ? `/customers/${dataSale.saleCustomerId}`
-                    : null
-                }
-              />
-            </FormFlatSection>
-
-            <FormFlatSection title="Comprobante">
-              <ReceiptTypeSelector
-                variant="compact"
-                value={documentType}
-                onChange={setDocumentType}
-                disabled={isLoading}
-              />
-            </FormFlatSection>
-
-            {documentType === "FACTURA" && (
-              <FormFlatSection title="Datos del receptor">
-                <FacturaReceiverForm
-                  value={facturaReceiver}
-                  onChange={setFacturaReceiver}
-                  disabled={isLoading || blockSalesRegistration}
-                />
-              </FormFlatSection>
-            )}
-
-            <FormFlatSection
-              title="Productos"
-              subtitle={formatRecordCount(itemCount)}
-              actions={
-                <button
-                  type="button"
-                  onClick={newRow}
-                  className={`${PRIMARY_BTN} !h-8 !px-3 !py-1 !text-xs`}
-                  disabled={blockSalesRegistration}
-                >
-                  <FaPlus className="text-[10px]" /> Agregar
-                </button>
-              }
-            >
-              <BarcodeScanListener
-                enabled={!blockSalesRegistration && !isLoading}
-                onScan={handleProductScan}
-                placeholder="Escanear barcode / QR / SKU…"
-                className="mb-3"
-              />
-              {dataTable.length === 0 ? (
-                <p className="text-xs text-gray-400 py-4 text-center">
-                  Sin productos — toca Agregar
-                </p>
-              ) : (
-                dataTable.map((d, index) => (
-                  <SaleLineItemMobileCard
-                    key={d.saleDetailId}
-                    row={d}
-                    index={index}
-                    productsServices={productsServices}
-                    onSelectProduct={handleChangeSelect}
-                    onAmountStep={handleAmountStep}
-                    onAmountInput={handleOnInput}
-                    onPriceInput={handleOnInput}
-                    onDelete={() => handleDeleteRow(d.saleDetailId)}
-                  />
-                ))
-              )}
-            </FormFlatSection>
-
-            {!isQuotationMode && (
-              <FormFlatSection title="Métodos de pago">
-                {!creditSalesEnabled && total > 0 && (
-                  <p className="text-[11px] text-amber-800 bg-amber-50 px-2 py-1.5 mb-2 rounded-sm">
-                    Pago completo requerido: {formatCurrency(total)}
-                  </p>
-                )}
-                <CardRegisterPayments
-                  sendPayments={handlePayments}
-                  requireFullPayment={requireFullPayment}
-                  saleTotal={total}
-                  mobile
-                />
-                {total > 0 && (
-                  <div className="flex justify-between text-xs pt-1.5 mt-1 border-t border-gray-100">
-                    <span className="text-primary font-medium">Abonado: {formatCurrency(totalPayments)}</span>
-                    <span className={`font-semibold ${amountDue > 0 ? "text-red-500" : "text-gray-400"}`}>
-                      Saldo: {formatCurrency(amountDue)}
-                    </span>
-                  </div>
-                )}
-              </FormFlatSection>
-            )}
-
-            {isQuotationMode && (
-              <p className="text-[11px] text-gray-500 py-2 border-b border-gray-200">
-                Las cotizaciones no registran venta ni pagos.
-              </p>
-            )}
-
-            {isOptics && isQuotationMode && (
-              <FormFlatSection title="Receta óptica">
-                <select
-                  className={`${FLAT_INPUT} w-full`}
-                  value={quotationPrescriptionId}
-                  onChange={(e) => setQuotationPrescriptionId(e.target.value)}
-                  disabled={!dataSale.saleCustomerId || isLoading}
-                >
-                  <option value="">Sin receta vinculada</option>
-                  {prescriptions.map((rx) => (
-                    <option key={rx.prescriptionId} value={rx.prescriptionId}>
-                      {rx.prescriptionType || "Receta"} ·{" "}
-                      {rx.prescriptionDate
-                        ? new Date(rx.prescriptionDate).toLocaleDateString("es-CL")
-                        : "s/f"}
-                    </option>
-                  ))}
-                </select>
-              </FormFlatSection>
-            )}
-
-            <FormFlatSection title="Envío al cliente">
-              <SendDocumentEmailOption
-                checked={sendByEmail}
-                onChange={setSendByEmail}
-                customerEmail={selectedCustomer?.customerEmail}
-                disabled={isLoading || blockSalesRegistration}
-              />
-              <SendDocumentWhatsAppOption
-                checked={sendByWhatsApp}
-                onChange={setSendByWhatsApp}
-                customerCodePhoneNumber={selectedCustomer?.customerCodePhoneNumber}
-                customerPhone={selectedCustomer?.customerPhoneNumber}
-                disabled={isLoading || blockSalesRegistration || isQuotationMode}
-              />
-            </FormFlatSection>
-
-            <FormFlatSection title="Comentarios" bordered={false}>
-              <textarea
-                className={`${FLAT_INPUT} resize-none w-full min-h-[72px] !h-auto py-2`}
-                placeholder="Notas sobre la venta..."
-                value={dataSale.saleComment || ""}
-                onChange={(e) =>
-                  setDataSale((prev) => ({ ...prev, saleComment: e.target.value }))
-                }
-              />
-            </FormFlatSection>
-          </div>
-
-          {/* Desktop */}
-          <div className={`hidden md:block ${TABLE_WRAPPER_FULL}`}>
-            <div className={TABLE_TOOLBAR}>
-              <div>
-                <h2 className={TABLE_SECTION_TITLE}>Productos y Servicios</h2>
-                <p className={TABLE_SECTION_SUB}>
-                  {formatRecordCount(itemCount)}
-                </p>
-              </div>
-              <BarcodeScanListener
-                enabled={!blockSalesRegistration && !isLoading}
-                onScan={handleProductScan}
-                placeholder="Escanear barcode / QR / SKU…"
-                className="w-full sm:w-80"
-              />
-            </div>
-
-            <div className="overflow-x-auto flex-1">
-              <table className="w-full text-left border-collapse">
-                <thead className={`${THEAD} sticky top-0 z-10`}>
-                  <tr>
-                    <th className={`${TH} text-center w-10`}>#</th>
-                    <th className={`${TH} text-center w-20`}>Tipo</th>
-                    <th className={`${TH} w-24`}>SKU</th>
-                    <th className={TH}>Producto / Servicio</th>
-                    <th className={`${TH} text-center w-28`}>Cant.</th>
-                    <th className={`${TH} text-end w-28`}>Precio</th>
-                    <th className={`${TH} text-end w-28`}>Total</th>
-                    <th className={`${TH} text-center w-12`}>Acciones</th>
-                  </tr>
-                </thead>
-                <tbody className={TBODY}>
-                  <AnimatePresence initial={false}>
-                    {dataTable.map((d, index) => (
-                      <Motion.tr
-                        key={d.saleDetailId}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className={TR_ROW}
+                  {pendingDay && !arqueoDay && can("daily-closures:execute") && (
+                    <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setArqueoDay(pendingDay)}
+                        className={PRIMARY_BTN}
                       >
-                        <td className={`${TD_MUTED} text-center font-mono`}>
-                          {index + 1}
-                        </td>
-
-                        {/* Type badge */}
-                        <td className={`${TD} text-center`}>
-                          {d.saleDetailType === "PRODUCT" && (
-                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold bg-blue-50 text-blue-600 border border-blue-100">
-                              <FaBoxOpen className="text-[8px]" /> PROD
-                            </span>
-                          )}
-                          {d.saleDetailType === "SERVICE" && (
-                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold bg-purple-50 text-purple-600 border border-purple-100">
-                              SERV
-                            </span>
-                          )}
-                        </td>
-
-                        {/* SKU */}
-                        <td className={TD}>
-                          <span className="text-xs font-mono text-gray-400">
-                            {d.saleDetailSKU || "—"}
-                          </span>
-                        </td>
-
-                        {/* Product select */}
-                        <td className={TD}>
-                          <select
-                            className={`${TABLE_INPUT} font-medium`}
-                            onChange={(e) => handleChangeSelect(e, index)}
-                            value={d.saleDetailProductServiceId || ""}
-                          >
-                            <option value="">
-                              Seleccionar producto o servicio...
-                            </option>
-                            <optgroup label="Productos">
-                              {productsServices
-                                .filter((p) => p.productId)
-                                .map((p) => {
-                                  const stock = Number(p.productStock ?? p.quantityOnHand ?? 0);
-                                  return (
-                                    <option key={p.productId} value={p.productId}>
-                                      {p.productName} (Stock: {stock})
-                                    </option>
-                                  );
-                                })}
-                            </optgroup>
-                            <optgroup label="Servicios">
-                              {productsServices
-                                .filter((p) => p.serviceId)
-                                .map((p) => (
-                                  <option key={p.serviceId} value={p.serviceId}>
-                                    {p.serviceName}
-                                  </option>
-                                ))}
-                            </optgroup>
-                          </select>
-                        </td>
-
-                        {/* Quantity with stepper */}
-                        <td className={TD}>
-                          <div className="flex items-center justify-center gap-0.5">
-                            <button
-                              onClick={() => handleAmountStep(index, -1)}
-                              className="w-8 h-10 flex items-center justify-center rounded-l-lg bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700 transition-colors text-xs"
-                              disabled={d.saleDetailAmount <= 1}
-                            >
-                              <FaMinus className="text-[8px]" />
-                            </button>
-                            <input
-                              type="number"
-                              min="1"
-                              className="input-field h-10 w-12 rounded-none border-x-0 text-center font-semibold [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                              value={d.saleDetailAmount}
-                              onInput={(e) =>
-                                handleOnInput(
-                                  index,
-                                  "saleDetailAmount",
-                                  e.target.value,
-                                )
-                              }
-                            />
-                            <button
-                              onClick={() => handleAmountStep(index, 1)}
-                              className="w-8 h-10 flex items-center justify-center rounded-r-lg bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700 transition-colors text-xs"
-                            >
-                              <FaPlus className="text-[8px]" />
-                            </button>
-                          </div>
-                        </td>
-
-                        {/* Price */}
-                        <td className={TD}>
-                          <input
-                            type="number"
-                            className={`${TABLE_INPUT} text-end font-mono ${d.saleDetailPriceFixed ? "bg-gray-50 text-gray-400 cursor-not-allowed" : "text-gray-800"}`}
-                            value={d.saleDetailPrice}
-                            onInput={(e) =>
-                              handleOnInput(
-                                index,
-                                "saleDetailPrice",
-                                e.target.value,
-                              )
-                            }
-                            disabled={d.saleDetailPriceFixed}
-                          />
-                        </td>
-
-                        {/* Row total */}
-                        <td className={TD_AMOUNT}>
-                          <span className="font-mono">
-                            {formatCurrency(d.saleDetailTotal)}
-                          </span>
-                        </td>
-
-                        <td className={TD}>
-                          <div className="flex items-center justify-center gap-1">
-                            <button
-                              type="button"
-                              className={ACTION_DELETE}
-                              onClick={() => handleDeleteRow(d.saleDetailId)}
-                              title="Eliminar fila"
-                            >
-                              <FaTrash />
-                            </button>
-                          </div>
-                        </td>
-                      </Motion.tr>
-                    ))}
-                  </AnimatePresence>
-
-                  {/* Empty state */}
-                  {dataTable.length === 0 && (
-                    <tr>
-                      <td colSpan="8" className="py-16 text-center">
-                        <div className="flex flex-col items-center gap-3 text-gray-400">
-                          <FaBoxOpen className="text-4xl text-gray-300" />
-                          <p className="text-sm font-medium">
-                            No hay productos agregados
-                          </p>
-                          <p className="text-xs">
-                            Agrega productos o servicios a esta venta
-                          </p>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="px-3 py-2 border-t border-gray-200 bg-gray-50/40 hidden md:block">
-              <button type="button" onClick={newRow} className={`${PRIMARY_BTN} w-full justify-center !py-1.5 !text-xs`} disabled={blockSalesRegistration}>
-                <FaPlus /> Agregar ítem
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* FOOTER — scroll en móvil; desktop igual que antes */}
-        <div className="hidden md:block bg-white border-t border-gray-200 flex-none z-20 w-full shrink-0">
-          <div className="w-full flex flex-col lg:flex-row">
-            <div className="lg:w-1/3 p-3 border-b lg:border-b-0 lg:border-r border-gray-200 flex flex-col">
-              <h2 className={TABLE_SECTION_TITLE}>Comentarios</h2>
-              <textarea
-                className={`${TABLE_INPUT} resize-none flex-1 min-h-[56px] mt-1.5`}
-                placeholder="Notas adicionales sobre la venta..."
-                value={dataSale.saleComment || ""}
-                onChange={(e) =>
-                  setDataSale((prev) => ({
-                    ...prev,
-                    saleComment: e.target.value,
-                  }))
-                }
-              />
-            </div>
-
-            <div className="flex-1 p-3 border-b lg:border-b-0 lg:border-r border-gray-200 flex flex-col min-h-[80px]">
-              {isQuotationMode ? (
-                <>
-                  <h2 className={TABLE_SECTION_TITLE}>Cotización</h2>
-                  <p className={`${TABLE_SECTION_SUB} mb-3`}>
-                    No se registran pagos. El documento se guardará como cotización.
-                  </p>
-                  {isOptics && (
-                    <div className="mt-1">
-                      <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">
-                        Receta óptica
-                      </label>
-                      <select
-                        className={`${TABLE_INPUT} w-full`}
-                        value={quotationPrescriptionId}
-                        onChange={(e) => setQuotationPrescriptionId(e.target.value)}
-                        disabled={!dataSale.saleCustomerId || isLoading}
+                        <FaLock />
+                        Realizar cierre diario
+                      </button>
+                      <Link
+                        to="/sales/dailySales"
+                        className={`${PRIMARY_BTN} justify-center bg-white !text-primary border border-primary hover:bg-primary/5`}
                       >
-                        <option value="">Sin receta vinculada</option>
-                        {prescriptions.map((rx) => (
-                          <option key={rx.prescriptionId} value={rx.prescriptionId}>
-                            {rx.prescriptionType || "Receta"} ·{" "}
-                            {rx.prescriptionDate
-                              ? new Date(rx.prescriptionDate).toLocaleDateString("es-CL")
-                              : "s/f"}
-                          </option>
-                        ))}
-                      </select>
+                        Ir a Cierres
+                      </Link>
                     </div>
                   )}
-                </>
-              ) : (
-                <>
-              <h2 className={TABLE_SECTION_TITLE}>Métodos de Pago</h2>
-              <p className={`${TABLE_SECTION_SUB} mb-3`}>Registre los pagos de esta venta</p>
-              {!creditSalesEnabled && total > 0 && (
-                <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-3">
-                  Venta a crédito desactivada: selecciona un método de pago. El monto se fija automáticamente en {formatCurrency(total)}.
-                </p>
-              )}
-              <div className="flex-1 overflow-hidden">
-                <CardRegisterPayments
-                  sendPayments={handlePayments}
-                  requireFullPayment={requireFullPayment}
-                  saleTotal={total}
-                />
-              </div>
-                </>
-              )}
-            </div>
+                </div>
+                {arqueoDay && (
+                  <DailyClosureForm
+                    day={arqueoDay}
+                    timeZone={resolveBusinessTimezone(business)}
+                    onCancel={() => setArqueoDay(null)}
+                    onSaved={async () => {
+                      setArqueoDay(null);
+                      await checkSalesClosureStatus();
+                    }}
+                  />
+                )}
+              </Motion.div>
+            )}
+          </AnimatePresence>
 
-            {/* Right: Summary & Actions */}
-            <div className="lg:w-[260px] p-3 bg-gray-50/50 flex flex-col justify-between gap-2">
-              {/* Totals breakdown */}
-              <div className="space-y-1.5">
-                <div className="flex justify-between items-center text-[11px] text-gray-400 pb-1 border-b border-gray-100">
-                  <span>{itemCount} ítem{itemCount !== 1 ? "s" : ""}</span>
-                  {total > 0 && (
-                    <span className={amountDue > 0 ? "text-red-500 font-medium" : ""}>
-                      Saldo: {formatCurrency(amountDue)}
-                    </span>
+          <div
+            className={`flex flex-1 flex-col transition-opacity ${
+              blockSalesRegistration ? "pointer-events-none select-none opacity-45" : ""
+            }`}
+          >
+            <SaleRegisterItems
+              rows={dataTable}
+              productsServices={productsServices}
+              disabled={blockSalesRegistration}
+              scanEnabled={!blockSalesRegistration && !isLoading}
+              onScan={handleProductScan}
+              onAdd={newRow}
+              onSelectProduct={handleChangeSelect}
+              onAmountStep={handleAmountStep}
+              onAmountInput={handleOnInput}
+              onPriceInput={handleOnInput}
+              onDelete={handleDeleteRow}
+            />
+
+            <div className="sale-register-checkout-layout border-t border-gray-200 bg-white">
+              <div className="sale-register-checkout">
+                <section className="min-w-0 px-3 py-3 md:px-4">
+                  {isQuotationMode ? (
+                    <>
+                      <h2 className={TABLE_SECTION_TITLE}>Cotización</h2>
+                      <p className={`${TABLE_SECTION_SUB} mb-3`}>
+                        No se registran pagos. El documento se guardará como cotización.
+                      </p>
+                      {isOptics && (
+                        <div className="mt-1">
+                          <label
+                            className="mb-1 block text-xs font-semibold text-gray-600"
+                            htmlFor="sale-quotation-prescription"
+                          >
+                            Receta óptica
+                          </label>
+                          <select
+                            id="sale-quotation-prescription"
+                            className={TABLE_INPUT}
+                            value={quotationPrescriptionId}
+                            onChange={(e) => setQuotationPrescriptionId(e.target.value)}
+                            disabled={!dataSale.saleCustomerId || isLoading}
+                          >
+                            <option value="">Sin receta vinculada</option>
+                            {prescriptions.map((rx) => (
+                              <option key={rx.prescriptionId} value={rx.prescriptionId}>
+                                {rx.prescriptionType || "Receta"} ·{" "}
+                                {rx.prescriptionDate
+                                  ? new Date(rx.prescriptionDate).toLocaleDateString("es-CL")
+                                  : "s/f"}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <h2 className={`${TABLE_SECTION_TITLE} mb-2`}>Métodos de pago</h2>
+                      {!creditSalesEnabled && total > 0 && (
+                        <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                          Esta venta requiere el pago completo de {formatCurrency(total)}.
+                        </p>
+                      )}
+                      <CardRegisterPayments
+                        sendPayments={handlePayments}
+                        requireFullPayment={requireFullPayment}
+                        saleTotal={total}
+                      />
+                    </>
                   )}
-                </div>
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-gray-500">Neto</span>
-                  <span className="font-medium text-gray-700 font-mono">
-                    {formatCurrency(netTotal)}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-gray-500">IVA (19%)</span>
-                  <span className="font-medium text-gray-700 font-mono">
-                    {formatCurrency(ivaTotal)}
-                  </span>
-                </div>
-                <div className="flex justify-between items-end border-t border-gray-200 pt-2 mt-1">
-                  <span className="text-gray-700 font-semibold text-sm">
-                    Total
-                  </span>
-                  <span className="text-xl font-extrabold text-gray-900 font-mono">
-                    {formatCurrency(total)}
-                  </span>
-                </div>
+                </section>
 
-                {/* Payment progress */}
-                {!isQuotationMode && total > 0 && (
-                  <div className="mt-2 space-y-1.5">
-                    <div className="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                <section className="min-w-0 px-3 py-3 md:px-4">
+                  <label htmlFor="sale-comment" className={TABLE_SECTION_TITLE}>Comentarios</label>
+                  <textarea
+                    id="sale-comment"
+                    rows={3}
+                    className={`${TABLE_INPUT} mt-1.5 min-h-20 resize-y`}
+                    placeholder="Notas adicionales sobre la venta..."
+                    value={dataSale.saleComment || ""}
+                    onChange={(e) =>
+                      setDataSale((prev) => ({ ...prev, saleComment: e.target.value }))
+                    }
+                  />
+                </section>
+
+                <section className="min-w-0 space-y-3 bg-gray-50/60 px-3 py-3 md:px-4">
+                  <h2 className={TABLE_SECTION_TITLE}>Resumen</h2>
+                  <dl className="space-y-1.5 text-sm">
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-gray-500">Neto</dt>
+                      <dd className="font-mono font-medium text-gray-700">{formatCurrency(netTotal)}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-gray-500">IVA (19%)</dt>
+                      <dd className="font-mono font-medium text-gray-700">{formatCurrency(ivaTotal)}</dd>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-2 border-t border-gray-200 pt-2">
+                      <dt className="font-semibold text-gray-700">Total</dt>
+                      <dd className="font-mono text-lg font-extrabold text-gray-900">{formatCurrency(total)}</dd>
+                    </div>
+                    {!isQuotationMode && total > 0 && (
+                      <>
+                        <div className="flex justify-between gap-2 text-xs">
+                          <dt className="text-gray-600">Abonado</dt>
+                          <dd className="font-mono font-semibold text-emerald-700">{formatCurrency(displayedPayments)}</dd>
+                        </div>
+                        <div className="flex justify-between gap-2 text-xs">
+                          <dt className="text-gray-600">Saldo</dt>
+                          <dd className={`font-mono font-semibold ${displayedBalance > 0 ? "text-red-600" : "text-gray-600"}`}>
+                            {formatCurrency(displayedBalance)}
+                          </dd>
+                        </div>
+                      </>
+                    )}
+                  </dl>
+                  {!isQuotationMode && total > 0 && (
+                    <div className="h-1.5 overflow-hidden rounded-full bg-gray-200" aria-hidden="true">
                       <Motion.div
                         className={`h-full rounded-full ${paidPercentage >= 100 ? "bg-primary" : "bg-amber-400"}`}
                         initial={{ width: 0 }}
@@ -1585,133 +1158,63 @@ export default function NewSalePage() {
                         transition={{ duration: 0.3, ease: "easeOut" }}
                       />
                     </div>
-                    <div className="flex justify-between items-center text-xs">
-                      <div className="flex items-center gap-1">
-                        <span className="w-2 h-2 rounded-full bg-primary" />
-                        <span className="text-primary font-medium">
-                          Abonado: {formatCurrency(totalPayments)}
-                        </span>
-                      </div>
-                    </div>
+                  )}
+
+                  <div className="space-y-2 border-t border-gray-200 pt-2">
+                    <h3 className={TABLE_SECTION_TITLE}>Envío al cliente</h3>
+                    <SendDocumentEmailOption
+                      checked={sendByEmail}
+                      onChange={setSendByEmail}
+                      customerEmail={selectedCustomer?.customerEmail}
+                      disabled={isLoading || blockSalesRegistration}
+                    />
+                    <SendDocumentWhatsAppOption
+                      checked={sendByWhatsApp}
+                      onChange={setSendByWhatsApp}
+                      customerCodePhoneNumber={selectedCustomer?.customerCodePhoneNumber}
+                      customerPhone={selectedCustomer?.customerPhoneNumber}
+                      disabled={isLoading || blockSalesRegistration || isQuotationMode}
+                    />
                   </div>
-                )}
-              </div>
 
-              <div className="space-y-1 py-2 border-t border-gray-100">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 px-0.5">
-                  Envío al cliente
-                </p>
-                <SendDocumentEmailOption
-                checked={sendByEmail}
-                onChange={setSendByEmail}
-                customerEmail={selectedCustomer?.customerEmail}
-                disabled={isLoading || blockSalesRegistration}
-              />
-              <SendDocumentWhatsAppOption
-                checked={sendByWhatsApp}
-                onChange={setSendByWhatsApp}
-                customerCodePhoneNumber={selectedCustomer?.customerCodePhoneNumber}
-                customerPhone={selectedCustomer?.customerPhoneNumber}
-                disabled={isLoading || blockSalesRegistration || isQuotationMode}
-              />
-
-              <button
-                type="button"
-                onClick={handleSubmit}
-                className={`${PRIMARY_BTN_BLOCK} py-3 disabled:active:scale-100`}
-                disabled={isLoading || !canFinalizeSale}
-              >
-                {isLoading ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Procesando...</span>
-                  </>
-                ) : (
-                  <>
-                    <FaSave />
-                    <span>{submitActionLabel}</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-        </div>
-
-        {/* Móvil: barra fija inferior tipo POS */}
-        <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200">
-          <div className="px-3 pt-1.5">
-            <SendDocumentEmailOption
-              compact
-              checked={sendByEmail}
-              onChange={setSendByEmail}
-              customerEmail={selectedCustomer?.customerEmail}
-              disabled={isLoading || blockSalesRegistration}
-            />
-            <SendDocumentWhatsAppOption
-              compact
-              checked={sendByWhatsApp}
-              onChange={setSendByWhatsApp}
-              customerCodePhoneNumber={selectedCustomer?.customerCodePhoneNumber}
-              customerPhone={selectedCustomer?.customerPhoneNumber}
-              disabled={isLoading || blockSalesRegistration || isQuotationMode}
-            />
-          </div>
-          {!isQuotationMode && total > 0 && (
-            <div className="px-4">
-              <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                <Motion.div
-                  className={`h-full rounded-full ${paidPercentage >= 100 ? "bg-primary" : "bg-amber-400"}`}
-                  initial={{ width: 0 }}
-                  animate={{ width: `${paidPercentage}%` }}
-                  transition={{ duration: 0.3, ease: "easeOut" }}
-                />
+                  <div className="hidden md:block">
+                    <button
+                      type="button"
+                      onClick={handleSubmit}
+                      className={`${PRIMARY_BTN_BLOCK} py-3 disabled:active:scale-100`}
+                      disabled={isLoading || !canFinalizeSale}
+                    >
+                      <FaSave aria-hidden="true" />
+                      {isLoading ? "Procesando..." : submitActionLabel}
+                    </button>
+                  </div>
+                </section>
               </div>
             </div>
-          )}
-          <div className="px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center gap-3">
-            <div className="flex-1 min-w-0">
-              <p className="text-[11px] uppercase font-semibold text-gray-400 tracking-wide">
-                {isQuotationMode ? "Total cotización" : "Total venta"}
+          </div>
+
+          <div className="sticky bottom-0 z-40 flex items-center gap-2 border-t border-gray-200 bg-white px-3 py-2 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden">
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">
+                {isQuotationMode ? "Total cotización" : "Total venta"} · {itemCount} ítem{itemCount !== 1 ? "s" : ""}
               </p>
-              <p className="text-2xl font-extrabold text-gray-900 font-mono leading-tight">
+              <p className="font-mono text-xl font-extrabold leading-tight text-gray-900">
                 {formatCurrency(total)}
               </p>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-xs text-gray-500">
-                <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
-                  {RECEIPT_SHORT_LABELS[documentType]}
-                </span>
-                <span>
-                  {itemCount} ítem{itemCount !== 1 ? "s" : ""}
-                </span>
-                {amountDue > 0 && !isQuotationMode && (
-                  <span className="text-red-500 font-semibold">
-                    Saldo {formatCurrency(amountDue)}
-                  </span>
-                )}
-              </div>
             </div>
             <button
               type="button"
               onClick={handleSubmit}
-              className={`${PRIMARY_BTN} min-h-12 px-5 shrink-0 !text-sm font-bold touch-manipulation shadow-md`}
+              className={`${PRIMARY_BTN} min-h-11 shrink-0 px-4 font-bold`}
+              aria-label={submitActionLabel}
               disabled={isLoading || !canFinalizeSale}
             >
-              {isLoading ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span className="sr-only sm:not-sr-only">Procesando...</span>
-                </>
-              ) : (
-                <>
-                  <FaSave />
-                  <span>{isQuotationMode ? "Generar" : "Finalizar"}</span>
-                </>
-              )}
+              <FaSave aria-hidden="true" />
+              {isLoading ? "Procesando..." : isQuotationMode ? "Generar" : "Finalizar"}
             </button>
           </div>
-        </div>
-        </div>
+        </>
+      )}
     </div>
   );
 }

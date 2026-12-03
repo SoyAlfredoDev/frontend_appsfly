@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useMatch } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { FaComments, FaPaperPlane, FaRobot, FaTimes, FaUser } from "react-icons/fa";
 import { useAuth } from "../../context/authContext.jsx";
@@ -41,6 +43,12 @@ function MessageBubble({ message }) {
 export default function AssistantPanel() {
     const { businessSelected } = useAuth();
     const isTenantAdmin = businessSelected?.userBusinessRole === "ADMIN";
+    const isSaleRegister = Boolean(useMatch("/sales/register"));
+    const [saleLauncherSlot, setSaleLauncherSlot] = useState(null);
+
+    useLayoutEffect(() => {
+        setSaleLauncherSlot(isSaleRegister ? document.getElementById("sale-register-assistant") : null);
+    }, [isSaleRegister]);
 
     const [open, setOpen] = useState(false);
     const [canAccess, setCanAccess] = useState(false);
@@ -153,6 +161,29 @@ export default function AssistantPanel() {
 
     const notConfigured = !enabled;
 
+    const inlineLauncher = isSaleRegister && saleLauncherSlot;
+    const launcher = (
+        <motion.button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
+            className={`flex items-center justify-center ${
+                inlineLauncher
+                    ? "min-h-10 min-w-10 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                    : "fixed bottom-20 right-4 z-[59] h-14 w-14 rounded-full bg-primary text-white shadow-lg shadow-primary/30 hover:bg-primary/90 sm:bottom-6 sm:right-6"
+            }`}
+            aria-label={open ? "Cerrar asistente" : "Abrir asistente"}
+            aria-expanded={open}
+        >
+            {open ? (
+                <FaTimes aria-hidden="true" className={inlineLauncher ? "text-base" : "text-xl"} />
+            ) : (
+                <FaComments aria-hidden="true" className={inlineLauncher ? "text-base" : "text-xl"} />
+            )}
+        </motion.button>
+    );
+
     return (
         <>
             <AnimatePresence>
@@ -264,16 +295,7 @@ export default function AssistantPanel() {
                 )}
             </AnimatePresence>
 
-            <motion.button
-                type="button"
-                onClick={() => setOpen((v) => !v)}
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.96 }}
-                className="fixed bottom-20 right-4 z-[59] flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg shadow-primary/30 hover:bg-primary/90 sm:bottom-6 sm:right-6"
-                aria-label={open ? "Cerrar asistente" : "Abrir asistente"}
-            >
-                {open ? <FaTimes className="text-xl" /> : <FaComments className="text-xl" />}
-            </motion.button>
+            {inlineLauncher ? createPortal(launcher, inlineLauncher) : launcher}
         </>
     );
 }

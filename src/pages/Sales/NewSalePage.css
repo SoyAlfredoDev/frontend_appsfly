@@ -1,0 +1,29 @@
+.sale-register-intake {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+}
+
+.sale-register-checkout-layout {
+  container: sale-register-checkout / inline-size;
+}
+
+.sale-register-checkout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sale-register-checkout > section + section {
+  border-top: 1px solid var(--color-gray-200);
+}
+
+@container sale-register-checkout (width >= 46rem) {
+  .sale-register-checkout {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .sale-register-checkout > section + section {
+    border-top: 0;
+    border-left: 1px solid var(--color-gray-200);
+  }
+}

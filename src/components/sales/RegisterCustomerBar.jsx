@@ -41,6 +41,7 @@ export default function RegisterCustomerBar({
   isActive = true,
   viewCustomerHref = null,
   className = "",
+  showLabel = true,
 }) {
   const dropdownRef = useRef(null);
   const fieldRef = useRef(null);
@@ -100,10 +101,12 @@ export default function RegisterCustomerBar({
         className={`${REGISTER_CUSTOMER_BAR} ${disabled ? "opacity-45 pointer-events-none select-none" : ""}`}
       >
         <div className={REGISTER_CUSTOMER_BAR_ROW}>
-          <div className={REGISTER_CUSTOMER_BAR_LABEL}>
-            <FaUser className="text-primary text-xs shrink-0 md:hidden" />
-            <span className={REGISTER_CUSTOMER_BAR_LABEL_TEXT}>Cliente</span>
-          </div>
+          {showLabel && (
+            <div className={REGISTER_CUSTOMER_BAR_LABEL}>
+              <FaUser className="text-primary text-xs shrink-0 md:hidden" />
+              <span className={REGISTER_CUSTOMER_BAR_LABEL_TEXT}>Cliente</span>
+            </div>
+          )}
 
           <div ref={dropdownRef} className={REGISTER_CUSTOMER_BAR_FIELD}>
             <div ref={fieldRef} className="relative w-full flex items-center">
