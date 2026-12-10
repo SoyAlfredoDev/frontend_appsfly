@@ -19,7 +19,8 @@ import ExpensePageLayout from "../../components/ui/ExpensePageLayout.jsx";
 import DataErrorPanel from "../../components/ui/DataErrorPanel.tsx";
 import { DetailFieldsSkeleton, TableRowsSkeleton } from "../../components/ui/DataSkeleton.tsx";
 import formatCurrency from "../../utils/formatCurrency.js";
-import formatDate from "../../utils/formatDate.js";
+import { useAuth } from "../../context/authContext.jsx";
+import { formatBusinessInstantDate } from "../../utils/businessInstantDate";
 import { useToast } from "../../context/ToastContext.jsx";
 import { useConfirm } from "../../context/ConfirmationContext.jsx";
 import { formatProviderLabel } from "../../utils/providerContact.js";
@@ -58,6 +59,7 @@ function formatUserName(user) {
 }
 
 export default function ViewPurchasePage() {
+    const { business } = useAuth();
     const { id } = useParams();
     const toast = useToast();
     const confirm = useConfirm();
@@ -182,7 +184,7 @@ export default function ViewPurchasePage() {
                     </Link>
 
                     <PDFDownloadLink
-                        document={<PurchaseReceiptPDF purchase={purchase} />}
+                        document={<PurchaseReceiptPDF purchase={purchase} business={business} />}
                         fileName={`compra-${purchase.purchaseNumber || purchase.purchaseId}.pdf`}
                     >
                         {({ loading: pdfLoading }) => (
@@ -256,7 +258,7 @@ export default function ViewPurchasePage() {
                             Anulada por{" "}
                             <span className="font-medium">{formatUserName(purchase.cancelledBy)}</span>
                             {purchase.cancelledAt
-                                ? ` el ${formatDate(purchase.cancelledAt)}`
+                                ? ` el ${formatBusinessInstantDate(purchase.cancelledAt, business)}`
                                 : ""}
                             . El stock fue revertido; este comprobante permanece como historial.
                         </p>
@@ -295,7 +297,7 @@ export default function ViewPurchasePage() {
                             {formatUserName(purchase.user)}
                         </span>
                     </p>
-                    <p>Fecha: {purchase.purchaseDate || formatDate(purchase.createdAt)}</p>
+                    <p>Fecha: {formatBusinessInstantDate(purchase.createdAt, business) || purchase.purchaseDate || "—"}</p>
                     {purchase.purchaseComment && (
                         <p className="pt-2 border-t border-gray-100 text-gray-500 italic">
                             {purchase.purchaseComment}

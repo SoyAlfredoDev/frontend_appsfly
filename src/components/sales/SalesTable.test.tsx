@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { expect, it } from 'vitest'
 import SalesTable from './SalesTable.jsx'
@@ -38,4 +38,34 @@ it('distingue una venta anulada y mantiene la entrega pendiente de las ventas ac
   expect(within(saleCancelled).getByText('Anulada')).toBeVisible()
   expect(within(saleCancelled).queryByText('Pendiente de entrega')).not.toBeInTheDocument()
   expect(within(activeSale).getByText('Pendiente de entrega')).toBeVisible()
+})
+
+it('muestra el día del negocio y ordena por el instante aun al cruzar de mes', () => {
+  render(
+    <MemoryRouter>
+      <SalesTable
+        data={[
+          { saleId: 'after', saleNumber: '102', createdAt: '2026-12-01T03:00:00Z' },
+          {
+            saleId: 'before',
+            saleNumber: '101',
+            createdAt: '2026-12-01T01:00:00Z',
+            saleDate: '01-12-2026',
+          },
+        ]}
+        timeZone="America/Santiago"
+        disableAnimation
+        emptyHint={undefined}
+        onDeliveryFilterChange={undefined}
+        searchValue={undefined}
+        onSearchChange={undefined}
+        onPageChange={undefined}
+      />
+    </MemoryRouter>,
+  )
+  expect(screen.getByRole('row', { name: /101/ })).toHaveTextContent('30-11-2026')
+  fireEvent.click(screen.getByRole('columnheader', { name: 'Fecha' }))
+  expect(screen.getAllByRole('row')[1]).toHaveTextContent('101')
+  fireEvent.click(screen.getByRole('columnheader', { name: 'Fecha' }))
+  expect(screen.getAllByRole('row')[1]).toHaveTextContent('102')
 })

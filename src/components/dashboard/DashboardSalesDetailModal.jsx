@@ -11,6 +11,7 @@ export default function DashboardSalesDetailModal({
   title,
   subtitle,
   filterView,
+  timeZone,
 }) {
   const [sales, setSales] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -122,6 +123,7 @@ export default function DashboardSalesDetailModal({
                 isLoading={loading}
                 sectionTitle="Detalle de ventas"
                 showNetIncome={filterView === "todayIncome"}
+                timeZone={timeZone}
                 emptyTitle="No hay ventas para este periodo."
                 className="shadow-sm"
                 disableAnimation

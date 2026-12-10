@@ -16,6 +16,7 @@ import {
 } from "react-icons/fa";
 import ExpensePageLayout from "../components/ui/ExpensePageLayout.jsx";
 import { resolveBusinessTimezone } from "../utils/businessTime.js";
+import { formatBusinessInstantDate } from "../utils/businessInstantDate";
 import {
     CustomerPurchasesFilters,
     CustomerPurchasesPreview,
@@ -197,7 +198,7 @@ function paramsSignature(reportId, params) {
     return JSON.stringify(buildRequestParams(reportId, params));
 }
 
-function ReportPreviewTable({ reportData }) {
+function ReportPreviewTable({ reportData, timeZone }) {
     if (!reportData.rows?.length) {
         return (
             <div className="px-6 py-12 text-center text-sm text-slate-500">
@@ -221,7 +222,7 @@ function ReportPreviewTable({ reportData }) {
                 <tbody className={TBODY}>
                     {reportData.rows.map((row) => (
                         <tr key={row.id} className={TR_ROW}>
-                            <td className={TD}>{new Date(row.date).toLocaleDateString("es-CL")}</td>
+                            <td className={TD}>{formatBusinessInstantDate(row.date, timeZone) || "—"}</td>
                             <td className={TD}>{row.number ?? "—"}</td>
                             <td className={TD}>{row.customer || "—"}</td>
                             <td className={TD_AMOUNT}>{formatCurrency(row.total)}</td>
@@ -276,7 +277,7 @@ function ReportPreviewTable({ reportData }) {
                 <tbody className={TBODY}>
                     {reportData.rows.map((row) => (
                         <tr key={row.id} className={TR_ROW}>
-                            <td className={TD}>{new Date(row.date).toLocaleDateString("es-CL")}</td>
+                            <td className={TD}>{formatBusinessInstantDate(row.date, timeZone) || "—"}</td>
                             <td className={TD}>{row.number ?? "—"}</td>
                             <td className={TD}>{row.customer || "—"}</td>
                             <td className={TD_AMOUNT}>{formatCurrency(row.total)}</td>
@@ -342,9 +343,7 @@ function ReportPreviewTable({ reportData }) {
                             <td className={TD}>{row.laboratory || "—"}</td>
                             <td className={TD}>{row.statusLabel || row.status}</td>
                             <td className={TD}>
-                                {row.createdAt
-                                    ? new Date(row.createdAt).toLocaleDateString("es-CL")
-                                    : "—"}
+                                {formatBusinessInstantDate(row.createdAt, timeZone) || "—"}
                             </td>
                             <td className={TD}>{fmtDays(row.daysCreatedToReceived)}</td>
                             <td className={TD}>{fmtDays(row.daysCreatedToReady)}</td>
@@ -376,7 +375,7 @@ function ReportPreviewTable({ reportData }) {
                                 {row.movementType}
                             </span>
                         </td>
-                        <td className={TD}>{new Date(row.date).toLocaleDateString("es-CL")}</td>
+                        <td className={TD}>{formatBusinessInstantDate(row.date, timeZone) || "—"}</td>
                         <td className={TD}>{row.documentNumber}</td>
                         <td className={TD}>{row.productName}</td>
                         <td className={TD}>{row.quantity}</td>
@@ -720,9 +719,9 @@ export default function ReportsPage() {
                 const { downloadCustomerPurchasesWorkbook } = await import("../utils/customerPurchasesWorkbook");
                 await downloadCustomerPurchasesWorkbook(data, controller.signal);
             } else if (exportFormat === "csv") {
-                downloadReportCsv(data);
+                downloadReportCsv(data, businessTimezone);
             } else {
-                await downloadReportPdf(data);
+                await downloadReportPdf(data, businessTimezone);
             }
             if (!controller.signal.aborted) {
                 toast.success("Descarga lista", "El archivo se generó correctamente.");
@@ -1418,7 +1417,7 @@ export default function ReportsPage() {
                                         </p>
                                     </div>
                                     <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
-                                        <ReportPreviewTable reportData={reportData} />
+                                        <ReportPreviewTable reportData={reportData} timeZone={businessTimezone} />
                                     </div>
                                 </div>
                             </div>

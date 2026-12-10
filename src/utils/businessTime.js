@@ -93,11 +93,13 @@ export function formatBusinessDate(
 export function formatBusinessDateTime(
     value,
     timeZone = DEFAULT_BUSINESS_TIMEZONE,
+    options = {},
 ) {
     if (!value) return "";
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.getTime())) return "";
     return date.toLocaleString("es-CL", {
+        ...options,
         timeZone: resolveBusinessTimezone(timeZone),
     });
 }

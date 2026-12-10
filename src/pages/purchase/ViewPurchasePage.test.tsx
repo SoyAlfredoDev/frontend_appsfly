@@ -25,6 +25,10 @@ vi.mock('../../context/ToastContext.jsx', () => ({
   useToast: () => ({ error: vi.fn(), success: vi.fn() }),
 }))
 
+vi.mock('../../context/authContext.jsx', () => ({
+  useAuth: () => ({ business: { businessTimezone: 'America/Santiago' } }),
+}))
+
 vi.mock('../../context/ConfirmationContext.jsx', () => ({
   useConfirm: () => vi.fn(),
 }))
@@ -69,5 +73,20 @@ describe('ViewPurchasePage', () => {
     await user.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(getPurchaseById).toHaveBeenCalledTimes(2)
     expect(screen.getByLabelText('Cargando compra')).toBeInTheDocument()
+  })
+
+  it('shows the operating date even if an older API sent a UTC label', async () => {
+    getPurchaseById.mockResolvedValue({
+      data: {
+        purchaseId: '9',
+        purchaseNumber: 'C-09',
+        purchaseDate: '10-12-2026',
+        createdAt: '2026-12-10T00:00:00Z',
+        provider: { providerName: 'Proveedor de prueba' },
+        PurchaseDetail: [],
+      },
+    })
+    renderPurchase()
+    expect(await screen.findByText('Fecha: 09-12-2026')).toBeInTheDocument()
   })
 })

@@ -5,6 +5,7 @@ import { getPurchaseById } from "../../api/purchase.js";
 import PurchaseReceiptPDF from "../Printables/PurchaseReceiptPDF.jsx";
 import { unwrapPurchaseResponse } from "../../utils/normalizePurchase.js";
 import { useToast } from "../../context/ToastContext.jsx";
+import { useAuth } from "../../context/authContext.jsx";
 
 /**
  * Descarga el comprobante PDF de una compra (carga detalle completo al hacer clic).
@@ -16,6 +17,7 @@ export default function PurchasePrintButton({
     iconOnly = false,
 }) {
     const toast = useToast();
+    const { business } = useAuth();
     const [loading, setLoading] = useState(false);
 
     const handlePrint = async () => {
@@ -23,7 +25,7 @@ export default function PurchasePrintButton({
         try {
             const res = await getPurchaseById(purchaseId);
             const purchase = unwrapPurchaseResponse(res);
-            const blob = await pdf(<PurchaseReceiptPDF purchase={purchase} />).toBlob();
+            const blob = await pdf(<PurchaseReceiptPDF purchase={purchase} business={business} />).toBlob();
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = url;

@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
+import { formatBusinessDateTime } from "../../utils/businessTime.js";
 import { motion as Motion } from "framer-motion";
 import {
   Chart as ChartJS,
@@ -80,6 +81,7 @@ export default function ViewDailySalePage() {
   }, [id, retryToken]);
 
   const closure = detail?.closure;
+  const timeZone = detail?.meta?.timeZone;
   const totals = detail?.totals;
   const sales = Array.isArray(detail?.sales) ? detail.sales.filter((sale) => sale?.saleId) : [];
   const hourlySales = Array.isArray(detail?.hourlySales)
@@ -237,7 +239,7 @@ export default function ViewDailySalePage() {
           )}
           <span className="text-xs text-gray-500 flex items-center gap-1">
             <FaClock className="text-gray-400" />
-            {new Date(closure.createdAt).toLocaleString("es-CL")}
+            {formatBusinessDateTime(closure.createdAt, timeZone) || "—"}
           </span>
         </Motion.div>
 
@@ -432,12 +434,11 @@ export default function ViewDailySalePage() {
                         className={TR_ROW}
                       >
                         <td className={TD_MUTED}>
-                          {sale.createdAt && !Number.isNaN(new Date(sale.createdAt).getTime())
-                            ? new Date(sale.createdAt).toLocaleTimeString("es-CL", {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })
-                            : "—"}
+                          {formatBusinessDateTime(sale.createdAt, timeZone, {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hourCycle: "h23",
+                          }) || "—"}
                         </td>
                         <td className="px-6 py-4 font-mono text-xs text-gray-600">{sale.saleNumber ?? "—"}</td>
                         <td className="px-6 py-4 text-gray-800 font-medium text-sm">{sale.customerName || "—"}</td>

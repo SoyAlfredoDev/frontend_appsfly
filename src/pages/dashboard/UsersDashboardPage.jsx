@@ -190,6 +190,7 @@ export default function UsersDashboardPage() {
       </motion.div>
 
       <DashboardSalesDetailModal
+        timeZone={business?.businessTimezone}
         isOpen={Boolean(salesDetail)}
         onClose={closeSalesDetail}
         title={salesDetail?.title}

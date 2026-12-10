@@ -9,6 +9,8 @@ import { Link } from "react-router-dom";
 import { FaTruck, FaEye, FaPlus } from "react-icons/fa";
 import { getLabDispatches } from "../../api/labDispatches.js";
 import { useToast } from "../../context/ToastContext.jsx";
+import { useAuth } from "../../context/authContext.jsx";
+import { formatBusinessInstantDate } from "../../utils/businessInstantDate";
 import ExpensePageLayout from "../../components/ui/ExpensePageLayout.jsx";
 import ExpenseTableCard, {
   ExpenseTableScroll,
@@ -21,6 +23,7 @@ import LabDispatchStatusBadge from "../../components/optics/LabDispatchStatusBad
 import CreateLabDispatchModal from "../../components/modals/CreateLabDispatchModal.jsx";
 
 export default function LabDispatchesPage() {
+    const { business } = useAuth();
     const [dispatches, setDispatches] = useState([]);
     const [sorting, setSorting] = useState([]);
     const [globalFilter, setGlobalFilter] = useState("");
@@ -80,7 +83,7 @@ export default function LabDispatchesPage() {
                 const value = getValue();
                 return (
                     <span className="text-gray-500 text-xs">
-                        {value ? new Date(value).toLocaleDateString("es-CL") : "—"}
+                        {formatBusinessInstantDate(value, business) || "—"}
                     </span>
                 );
             },

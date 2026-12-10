@@ -1,5 +1,5 @@
 import { StrictMode } from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ViewDailySalePage from './ViewDailySalePage.jsx'
@@ -35,6 +35,7 @@ const detail = {
     },
   ],
   hourlySales: [{ hour: 15, label: '15:00', total: 12000, count: 1 }],
+  meta: { timeZone: 'America/Santiago' },
 }
 
 describe('ViewDailySalePage', () => {
@@ -58,6 +59,8 @@ describe('ViewDailySalePage', () => {
     expect(screen.getByText('Efectivo contado')).toBeInTheDocument()
     expect(screen.getByText('Diferencia')).toBeInTheDocument()
     expect(screen.getByText('Cliente Demo')).toBeInTheDocument()
+    const sale = screen.getByRole('row', { name: /Cliente Demo/ })
+    expect(within(sale).getByText('12:10')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Detalle de Cierre Diario' })).toBeInTheDocument()
   })
 

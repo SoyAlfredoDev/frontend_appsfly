@@ -91,6 +91,7 @@ export default function SalesPage() {
     >
       <SalesTable
         data={filteredSales}
+        timeZone={business?.businessTimezone}
         isLoading={isLoading}
         emptyHint='Usa el botón "Nueva Venta" para registrar la primera.'
         showDeliveryColumn={deliveryControlEnabled}

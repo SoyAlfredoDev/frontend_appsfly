@@ -6,6 +6,7 @@ import { getPaymentByCustomerId } from '../api/payment.js';
 import { getPrescriptionsByCustomerId } from '../api/prescriptions.js';
 import formatCurrency from '../utils/formatCurrency.js';
 import formatDate from '../utils/formatDate.js';
+import { formatBusinessInstantDate } from '../utils/businessInstantDate';
 import formatName from '../utils/formatName.js'
 import { motion as Motion } from 'framer-motion';
 import { FaUser, FaHistory, FaCreditCard, FaArrowLeft, FaEdit, FaPhone, FaIdCard, FaEnvelope, FaBirthdayCake, FaFileMedical } from 'react-icons/fa';
@@ -330,7 +331,7 @@ export default function CustomerViewPage() {
                                         ) : (
                                             sales.map(sale => (
                                                 <tr key={sale?.saleId} className="hover:bg-gray-50 transition-colors">
-                                                    <td className="px-4 py-3 text-gray-600">{formatDate(sale?.createdAt)}</td>
+                                                    <td className="px-4 py-3 text-gray-600">{formatBusinessInstantDate(sale?.createdAt, business) || '—'}</td>
                                                     <td className="px-4 py-3 font-medium text-gray-800">#{sale?.saleNumber}</td>
                                                     <td className="px-4 py-3 text-emerald-600 font-medium">{formatCurrency(sale?.saleTotal)}</td>
                                                     <td className="px-4 py-3">
@@ -378,7 +379,7 @@ export default function CustomerViewPage() {
                                         ) : (
                                             payments.map(payment => (
                                                 <tr key={payment?.paymentId} className="hover:bg-gray-50 transition-colors">
-                                                    <td className="px-4 py-3 text-gray-600">{formatDate(payment?.createdAt)}</td>
+                                                    <td className="px-4 py-3 text-gray-600">{formatBusinessInstantDate(payment?.createdAt, business) || '—'}</td>
                                                     <td className="px-4 py-3 text-gray-800">#{payment?.Sale?.saleNumber}</td>
                                                     <td className="px-4 py-3 text-emerald-600 font-semibold">{formatCurrency(payment?.paymentAmount)}</td>
                                                     <td className="px-4 py-3 text-gray-600 text-xs">

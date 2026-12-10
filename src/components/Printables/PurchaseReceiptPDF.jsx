@@ -1,5 +1,6 @@
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { getPurchaseDetails } from "../../utils/normalizePurchase.js";
+import { formatBusinessInstantDate } from "../../utils/businessInstantDate";
 
 const styles = StyleSheet.create({
     page: {
@@ -101,12 +102,10 @@ const statusLabel = (status) => {
     return map[status] || status || "—";
 };
 
-export default function PurchaseReceiptPDF({ purchase }) {
+export default function PurchaseReceiptPDF({ purchase, business }) {
     const details = getPurchaseDetails(purchase);
-    const dateStr = purchase?.purchaseDate
-        || (purchase?.createdAt
-            ? new Date(purchase.createdAt).toLocaleDateString("es-CL")
-            : "—");
+    const dateStr = formatBusinessInstantDate(purchase?.createdAt, business)
+        || purchase?.purchaseDate || "—";
 
     return (
         <Document>
@@ -155,7 +154,7 @@ export default function PurchaseReceiptPDF({ purchase }) {
                             {formatLabel(purchase.cancelledBy.userFirstName)}{" "}
                             {formatLabel(purchase.cancelledBy.userLastName)}
                             {purchase.cancelledAt
-                                ? ` — ${new Date(purchase.cancelledAt).toLocaleDateString("es-CL")}`
+                                ? ` — ${formatBusinessInstantDate(purchase.cancelledAt, business)}`
                                 : ""}
                         </Text>
                     </View>

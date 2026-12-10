@@ -180,7 +180,7 @@ function businessInitials(name) {
         .join('');
 }
 
-const SimpleTestPDFContent = ({ sale, tableProductAndService, business }) => {
+const SimpleTestPDFContent = ({ sale, tableProductAndService, business, saleDate }) => {
     const branding = getReceiptBranding(business);
     const customerName = [
         capitalizeFirstLetter(sale.customer?.customerFirstName),
@@ -232,9 +232,7 @@ const SimpleTestPDFContent = ({ sale, tableProductAndService, business }) => {
                     <View style={styles.infoItem}>
                         <Text style={styles.infoLabel}>Fecha</Text>
                         <Text style={styles.infoValue}>
-                            {sale?.createdAt
-                                ? new Date(sale.createdAt).toLocaleDateString('es-CL')
-                                : '—'}
+                            {saleDate || '—'}
                         </Text>
                     </View>
                     <View style={styles.infoItem}>

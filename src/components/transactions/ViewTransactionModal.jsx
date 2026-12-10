@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { FaTimes, FaExchangeAlt } from "react-icons/fa";
-import formatDate from "../../utils/formatDate.js";
+import { formatBusinessInstantDate } from "../../utils/businessInstantDate";
 import {
     parseTransactionAmount,
     formatPaymentMethod,
@@ -11,7 +11,7 @@ import {
     TRANSACTION_DIRECTION_LABELS,
 } from "../../utils/transactionUtils.js";
 
-export default function ViewTransactionModal({ transaction, isOpen, onClose }) {
+export default function ViewTransactionModal({ transaction, isOpen, onClose, timeZone }) {
     if (!isOpen || !transaction) return null;
 
     const { amount, direction } = parseTransactionAmount(transaction);
@@ -67,7 +67,7 @@ export default function ViewTransactionModal({ transaction, isOpen, onClose }) {
                             <dl className="grid grid-cols-1 gap-3">
                                 <DetailRow
                                     label="Fecha"
-                                    value={formatDate(transaction.createdAt)}
+                                    value={formatBusinessInstantDate(transaction.createdAt, timeZone) || "—"}
                                 />
                                 <DetailRow
                                     label="Tipo"

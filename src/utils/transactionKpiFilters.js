@@ -1,4 +1,5 @@
 import { parseTransactionAmount } from "./transactionUtils.js";
+import { businessInstantDateKey } from "./businessInstantDate";
 
 export const TRANSACTION_KPI_VIEWS = {
     cash: {
@@ -15,22 +16,14 @@ export const TRANSACTION_KPI_VIEWS = {
     },
 };
 
-export function isInCurrentMonth(dateValue, ref = new Date()) {
-    const date = new Date(dateValue);
-    return (
-        date.getFullYear() === ref.getFullYear()
-        && date.getMonth() === ref.getMonth()
-    );
-}
-
-export function filterTransactionsForKpiView(transactions, view) {
+export function filterTransactionsForKpiView(transactions, view, monthKey, timeZone) {
     if (!Array.isArray(transactions)) return [];
 
     const direction = view === "inMonth" ? "IN" : view === "outMonth" ? "OUT" : null;
     if (!direction) return [];
 
     return transactions.filter((row) => {
-        if (!isInCurrentMonth(row.createdAt)) return false;
+        if (businessInstantDateKey(row.createdAt, timeZone).slice(0, 7) !== monthKey) return false;
         return parseTransactionAmount(row).direction === direction;
     });
 }

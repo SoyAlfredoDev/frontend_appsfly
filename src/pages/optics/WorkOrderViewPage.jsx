@@ -21,6 +21,7 @@ import { getPrescriptionsByCustomerId } from "../../api/prescriptions.js";
 import { useToast } from "../../context/ToastContext.jsx";
 import { useConfirm } from "../../context/ConfirmationContext.jsx";
 import { useAuth } from "../../context/authContext.jsx";
+import { formatBusinessInstantDate } from "../../utils/businessInstantDate";
 import ExpensePageLayout from "../../components/ui/ExpensePageLayout.jsx";
 import DataErrorPanel from "../../components/ui/DataErrorPanel.tsx";
 import { DetailFieldsSkeleton, TableRowsSkeleton } from "../../components/ui/DataSkeleton.tsx";
@@ -325,7 +326,7 @@ export default function WorkOrderViewPage() {
                         <div className="flex flex-col">
                             <span className="text-xs text-gray-500 uppercase font-bold tracking-wider">Creada</span>
                             <span className="text-base font-bold text-gray-900">
-                                {workOrder.createdAt ? new Date(workOrder.createdAt).toLocaleDateString("es-CL") : "—"}
+                                {formatBusinessInstantDate(workOrder.createdAt, business) || "—"}
                             </span>
                         </div>
                         <div className="flex flex-col">

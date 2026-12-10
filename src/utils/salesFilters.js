@@ -2,11 +2,11 @@ import {
   DEFAULT_BUSINESS_TIMEZONE,
   getTodayBusinessDate as getTodayKey,
   resolveBusinessTimezone,
-  toBusinessDateKey,
 } from "./businessTime.js";
+import { businessInstantDateKey } from "./businessInstantDate";
 
 function getBusinessDateFromValue(dateValue, timeZone = DEFAULT_BUSINESS_TIMEZONE) {
-  return toBusinessDateKey(dateValue, timeZone) || null;
+  return businessInstantDateKey(dateValue, timeZone) || null;
 }
 
 function getTodayBusinessDate(timeZone = DEFAULT_BUSINESS_TIMEZONE) {

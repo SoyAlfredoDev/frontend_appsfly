@@ -9,6 +9,8 @@ import { Link } from "react-router-dom";
 import { FaClipboardList, FaEye } from "react-icons/fa";
 import { getWorkOrders } from "../../api/workOrders.js";
 import { useToast } from "../../context/ToastContext.jsx";
+import { useAuth } from "../../context/authContext.jsx";
+import { formatBusinessInstantDate } from "../../utils/businessInstantDate";
 import ExpensePageLayout from "../../components/ui/ExpensePageLayout.jsx";
 import ExpenseTableCard, {
   ExpenseTableScroll,
@@ -26,6 +28,7 @@ const STATUS_FILTERS = [
 ];
 
 export default function WorkOrdersPage() {
+    const { business } = useAuth();
     const [workOrders, setWorkOrders] = useState([]);
     const [sorting, setSorting] = useState([]);
     const [globalFilter, setGlobalFilter] = useState("");
@@ -113,7 +116,7 @@ export default function WorkOrdersPage() {
                 const value = getValue();
                 return (
                     <span className="text-gray-500 text-xs">
-                        {value ? new Date(value).toLocaleDateString("es-CL") : "—"}
+                        {formatBusinessInstantDate(value, business) || "—"}
                     </span>
                 );
             },

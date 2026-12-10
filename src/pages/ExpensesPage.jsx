@@ -16,7 +16,8 @@ import {
   FaTags,
 } from "react-icons/fa";
 import formatCurrency from "../utils/formatCurrency.js";
-import formatDate from "../utils/formatDate.js";
+import { useAuth } from "../context/authContext.jsx";
+import { formatBusinessInstantDate } from "../utils/businessInstantDate";
 import PageContainer, { PageHeader } from "../components/layout/PageContainer.jsx";
 import DataErrorPanel from "../components/ui/DataErrorPanel.tsx";
 import { readExpenseCategories } from "../utils/expenseCategories.js";
@@ -32,10 +33,12 @@ import {
 } from "../utils/monthOptions.js";
 
 export default function ExpensesPage() {
+  const { business } = useAuth();
+  const timeZone = business?.businessTimezone;
   const toast = useToast();
   const confirm = useConfirm();
-  const monthOptions = useMemo(() => generateMonthOptions(24), []);
-  const currentPeriod = getCurrentMonthYear();
+  const monthOptions = useMemo(() => generateMonthOptions(24, timeZone), [timeZone]);
+  const currentPeriod = getCurrentMonthYear(timeZone);
 
   const [selectedPeriod, setSelectedPeriod] = useState(
     toMonthYearKey(currentPeriod.month, currentPeriod.year),
@@ -351,7 +354,7 @@ export default function ExpensesPage() {
                           className="hover:bg-gray-50 transition-colors group"
                         >
                           <td className="px-6 py-4 text-gray-600 text-sm whitespace-nowrap">
-                            {formatDate(expense?.createdAt)}
+                            {formatBusinessInstantDate(expense?.createdAt, timeZone) || "—"}
                           </td>
                           <td className="px-6 py-4 text-gray-800 font-medium text-sm max-w-xs">
                             <span className="line-clamp-2">
@@ -425,6 +428,7 @@ export default function ExpensesPage() {
         </Motion.div>
 
       <ViewExpenseReceiptModal
+        timeZone={timeZone}
         key={receiptExpense?.expenseId}
         isOpen={Boolean(receiptExpense)}
         onClose={handleCloseReceipt}

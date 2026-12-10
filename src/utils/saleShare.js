@@ -48,7 +48,6 @@ export function mapPublicReceiptForPdf(receipt) {
 
     const sale = {
         saleNumber: receipt.saleNumber,
-        createdAt: receipt.saleDate,
         saleTotal: receipt.total,
         salePendingAmount: receipt.pendingAmount,
         saleComment: receipt.saleComment,

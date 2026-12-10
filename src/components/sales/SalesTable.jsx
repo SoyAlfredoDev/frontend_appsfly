@@ -17,13 +17,17 @@ import {
   ExpenseTableBody,
 } from "../ui/ExpenseTableElements.jsx";
 import { ACTION_VIEW } from "../../utils/expenseUiPatterns.js";
+import { formatBusinessInstantDate } from "../../utils/businessInstantDate";
+import { DEFAULT_BUSINESS_TIMEZONE } from "../../utils/businessTime.js";
 import SaleDeliveryBadge from "./SaleDeliveryBadge.jsx";
 
-function buildSalesColumns(navigate, showDeliveryColumn, showNetIncome) {
+function buildSalesColumns(navigate, showDeliveryColumn, showNetIncome, timeZone) {
   const columns = [
     {
       header: "Fecha",
-      accessorFn: (row) => row.saleDate ?? "",
+      accessorFn: (row) => formatBusinessInstantDate(row.createdAt, timeZone) || row.saleDate || "",
+      sortingFn: (a, b) =>
+        (Date.parse(a.original.createdAt) || 0) - (Date.parse(b.original.createdAt) || 0),
       cell: (info) => (
         <span className="text-gray-600">{info.getValue()}</span>
       ),
@@ -156,6 +160,9 @@ const DELIVERY_FILTER_OPTIONS = [
 /**
  * @typedef {object} SalesTableRow
  * @property {string} saleId
+ * @property {string|null} [saleNumber]
+ * @property {string} [createdAt]
+ * @property {string} [saleDate]
  * @property {string|null} [saleCancelledAt]
  * @property {string|null} [saleDeliveryStatus]
  */
@@ -169,6 +176,7 @@ export default function SalesTable({
   showSearch = true,
   showDeliveryColumn = false,
   showNetIncome = false,
+  timeZone = DEFAULT_BUSINESS_TIMEZONE,
   deliveryFilter = "all",
   onDeliveryFilterChange,
   searchValue,
@@ -185,8 +193,8 @@ export default function SalesTable({
   const globalFilter = isServerSearch ? (searchValue ?? "") : localFilter;
   const setGlobalFilter = isServerSearch ? onSearchChange : setLocalFilter;
   const columns = useMemo(
-    () => buildSalesColumns(navigate, showDeliveryColumn, showNetIncome),
-    [navigate, showDeliveryColumn, showNetIncome],
+    () => buildSalesColumns(navigate, showDeliveryColumn, showNetIncome, timeZone),
+    [navigate, showDeliveryColumn, showNetIncome, timeZone],
   );
 
   const table = useReactTable({

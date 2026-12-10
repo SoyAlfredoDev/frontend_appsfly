@@ -223,6 +223,7 @@ export default function ReportPdfDocument({
     reportData,
     formatCurrency,
     formatDate,
+    generatedAt,
     monthNames,
 }) {
     const { summary, reportType } = reportData;
@@ -232,7 +233,7 @@ export default function ReportPdfDocument({
             <Page size="A4" style={styles.page}>
                 <Text style={styles.title}>{title}</Text>
                 <Text style={styles.subtitle}>
-                    Generado el {new Date().toLocaleString("es-CL")} — AppsFly
+                    Generado el {generatedAt} — AppsFly
                 </Text>
 
                 <View style={styles.summaryBox}>

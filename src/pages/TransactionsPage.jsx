@@ -21,7 +21,8 @@ import { transactionSourcePath } from "../utils/cashBook.ts";
 import { Link } from "react-router-dom";
 import { unwrapListPayload } from "../utils/listPayload.js";
 import useDebouncedValue from "../hooks/useDebouncedValue.js";
-import formatDate from "../utils/formatDate.js";
+import { useAuth } from "../context/authContext.jsx";
+import { formatBusinessInstantDate } from "../utils/businessInstantDate";
 import {
   parseTransactionAmount,
   formatPaymentMethod,
@@ -41,6 +42,8 @@ import {
 } from "../utils/expenseUiPatterns.js";
 
 export default function TransactionsPage() {
+  const { business } = useAuth();
+  const timeZone = business?.businessTimezone;
   const [transactions, setTransactions] = useState([]);
   const [summary, setSummary] = useState(null);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -251,7 +254,7 @@ export default function TransactionsPage() {
                   return (
                     <tr key={transaction.transactionId} className={TR_ROW}>
                       <td className={TD_MUTED}>
-                        {formatDate(transaction.createdAt)}
+                        {formatBusinessInstantDate(transaction.createdAt, timeZone) || "—"}
                       </td>
                       <td className={TD_MUTED}>
                         <span
@@ -308,12 +311,15 @@ export default function TransactionsPage() {
       </ExpenseTableCard>
 
       <ViewTransactionModal
+        timeZone={timeZone}
         transaction={viewTransaction}
         isOpen={Boolean(viewTransaction)}
         onClose={() => setViewTransaction(null)}
       />
 
       <TransactionKpiDetailModal
+        timeZone={timeZone}
+        summaryPeriod={summary}
         isOpen={Boolean(kpiDetailView)}
         onClose={() => setKpiDetailView(null)}
         view={kpiDetailView}

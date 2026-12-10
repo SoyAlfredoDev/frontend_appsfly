@@ -2,6 +2,8 @@ import { pdf } from "@react-pdf/renderer";
 import ReportPdfDocument from "../components/reports/ReportPdfDocument.jsx";
 import formatCurrency from "./formatCurrency.js";
 import { formatMonthYearLabel } from "./monthOptions.js";
+import { formatBusinessInstantDate } from "./businessInstantDate";
+import { formatBusinessDateTime } from "./businessTime.js";
 
 const MONTH_NAMES = [
     "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -25,9 +27,8 @@ function downloadBlob(blob, filename) {
     URL.revokeObjectURL(url);
 }
 
-function formatReportDate(value) {
-    if (!value) return "—";
-    return new Date(value).toLocaleDateString("es-CL");
+function formatReportDate(value, timeZone) {
+    return formatBusinessInstantDate(value, timeZone) || "—";
 }
 
 function getReportTitle(reportData) {
@@ -52,9 +53,9 @@ function getReportTitle(reportData) {
     }
 }
 
-function buildCsvContent(reportData) {
+function buildCsvContent(reportData, timeZone) {
     const title = getReportTitle(reportData);
-    const lines = [title, `Generado: ${new Date().toLocaleString("es-CL")}`, ""];
+    const lines = [title, `Generado: ${formatBusinessDateTime(new Date(), timeZone)}`, ""];
 
     if (reportData.reportType === "monthly-sales") {
         lines.push(
@@ -68,7 +69,7 @@ function buildCsvContent(reportData) {
         );
         reportData.rows.forEach((row) => {
             lines.push([
-                formatReportDate(row.date),
+                formatReportDate(row.date, timeZone),
                 row.number ?? "—",
                 row.customer,
                 row.total,
@@ -113,7 +114,7 @@ function buildCsvContent(reportData) {
         reportData.rows.forEach((row) => {
             lines.push([
                 row.movementType,
-                formatReportDate(row.date),
+                formatReportDate(row.date, timeZone),
                 row.documentNumber,
                 row.sku,
                 row.productName,
@@ -139,7 +140,7 @@ function buildCsvContent(reportData) {
             lines.push("Fecha,N° venta,Cliente,Total,Abonado,Pendiente");
             reportData.rows.forEach((row) => {
                 lines.push([
-                    formatReportDate(row.date),
+                    formatReportDate(row.date, timeZone),
                     row.number ?? "—",
                     row.customer,
                     row.total,
@@ -184,10 +185,10 @@ function buildCsvContent(reportData) {
                 row.product,
                 row.laboratory,
                 row.statusLabel || row.status,
-                formatReportDate(row.createdAt),
-                formatReportDate(row.receivedAt),
-                formatReportDate(row.readyForDeliveryAt),
-                formatReportDate(row.deliveredAt),
+                formatReportDate(row.createdAt, timeZone),
+                formatReportDate(row.receivedAt, timeZone),
+                formatReportDate(row.readyForDeliveryAt, timeZone),
+                formatReportDate(row.deliveredAt, timeZone),
                 fmtDays(row.daysCreatedToReceived),
                 fmtDays(row.daysCreatedToReady),
                 fmtDays(row.daysCreatedToDelivered),
@@ -199,20 +200,21 @@ function buildCsvContent(reportData) {
     return `\uFEFF${lines.join("\n")}`;
 }
 
-export function downloadReportCsv(reportData) {
-    const csv = buildCsvContent(reportData);
+export function downloadReportCsv(reportData, timeZone) {
+    const csv = buildCsvContent(reportData, timeZone);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const slug = reportData.reportType.replace(/-/g, "_");
     downloadBlob(blob, `appsfly_${slug}_${Date.now()}.csv`);
 }
 
-export async function downloadReportPdf(reportData) {
+export async function downloadReportPdf(reportData, timeZone) {
     const blob = await pdf(
         <ReportPdfDocument
             title={getReportTitle(reportData)}
             reportData={reportData}
             formatCurrency={formatCurrency}
-            formatDate={formatReportDate}
+            formatDate={(date) => formatReportDate(date, timeZone)}
+            generatedAt={formatBusinessDateTime(new Date(), timeZone)}
             monthNames={MONTH_NAMES}
         />,
     ).toBlob();

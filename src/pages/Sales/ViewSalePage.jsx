@@ -23,6 +23,7 @@ import SaleWorkOrdersSection from '../../components/sales/SaleWorkOrdersSection.
 import SalePurchaseCertificatesSection from '../../components/sales/SalePurchaseCertificatesSection.jsx'
 import { isDeliveryControlEnabled } from '../../utils/businessReceiptSettings.js'
 import { formatBusinessDateTime } from "../../utils/businessTime.js";
+import { formatBusinessInstantDate } from "../../utils/businessInstantDate";
 import { isOpticsBusiness } from '../../utils/businessModality.js'
 import { getWorkOrdersBySaleId } from '../../api/workOrders.js'
 import { motion as Motion, AnimatePresence } from "framer-motion";
@@ -53,6 +54,7 @@ export default function ViewSalePage() {
     const confirm = useConfirm();
     const toast = useToast();
     const [sale, setSale] = useState({});
+    const saleDate = formatBusinessInstantDate(sale?.createdAt, business);
     const [tableProductAndService, setTableProductAndService] = useState([]);
     const [tablaPayment, setTablaPayment] = useState([])
     const { id } = useParams();
@@ -354,9 +356,7 @@ export default function ViewSalePage() {
                 customerName,
                 businessName: receiptBusiness?.businessName || business?.businessName,
                 saleNumber: sale?.saleNumber,
-                saleDate: sale?.createdAt
-                    ? new Date(sale.createdAt).toLocaleDateString("es-CL")
-                    : "",
+                saleDate,
                 documentLabel,
                 total: sale?.saleTotal,
                 itemCount: tableProductAndService.length,
@@ -503,6 +503,7 @@ export default function ViewSalePage() {
                                             sale={sale}
                                             tableProductAndService={tableProductAndService}
                                             business={receiptBusiness}
+                                            saleDate={saleDate}
                                         />
                                     }
                                     fileName={`boleta-${sale.saleNumber}.pdf`}
@@ -571,7 +572,7 @@ export default function ViewSalePage() {
                                     {/* Date */}
                                     <div className="flex flex-col">
                                         <span className="text-xs text-gray-500 uppercase font-bold tracking-wider">Fecha</span>
-                                        <span className="text-base font-bold text-gray-900">{new Date(sale?.createdAt).toLocaleDateString('es-CL')}</span>
+                                        <span className="text-base font-bold text-gray-900">{saleDate || "—"}</span>
                                     </div>
 
                                     {/* Customer */}
@@ -619,7 +620,7 @@ export default function ViewSalePage() {
                                             )}
                                             {!isOptics && sale.saleDeliveryStatus === "DELIVERED" && sale.saleDeliveredAt && (
                                                 <span className="text-xs text-gray-500 mt-1">
-                                                    {new Date(sale.saleDeliveredAt).toLocaleString("es-CL")}
+                                                    {formatBusinessDateTime(sale.saleDeliveredAt, business)}
                                                     {sale.deliveredBy && (
                                                         <> · {sale.deliveredBy.userFirstName} {sale.deliveredBy.userLastName}</>
                                                     )}
@@ -737,7 +738,7 @@ export default function ViewSalePage() {
                                                 activePayments.map((p) => (
                                                     <tr key={p.paymentId}>
                                                         <td className="px-4 py-3 text-sm text-gray-600">
-                                                            {new Date(p?.createdAt).toLocaleDateString('es-CL')}
+                                                            {formatBusinessInstantDate(p?.createdAt, business) || "—"}
                                                         </td>
                                                         <td className="px-4 py-3 text-sm text-gray-600">
                                                             <span className="inline-flex items-center gap-2">

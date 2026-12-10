@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { FaTimes, FaExchangeAlt, FaEye } from "react-icons/fa";
 import { getCashAvailableDetail } from "../../api/transaction.js";
-import formatDate from "../../utils/formatDate.js";
-import { formatMonthYearLabel } from "../../utils/monthOptions.js";
+import { formatBusinessInstantDate } from "../../utils/businessInstantDate";
+import { formatMonthYearLabel, getCurrentMonthYear } from "../../utils/monthOptions.js";
 import {
     parseTransactionAmount,
     formatPaymentMethod,
@@ -36,7 +36,7 @@ function formatMoney(value) {
     });
 }
 
-function LedgerMovementsTable({ rows, loading, onViewTransaction, emptyTitle }) {
+function LedgerMovementsTable({ rows, loading, onViewTransaction, emptyTitle, timeZone }) {
     return (
         <ExpenseTableCard
             sectionTitle="Movimientos del periodo"
@@ -74,7 +74,7 @@ function LedgerMovementsTable({ rows, loading, onViewTransaction, emptyTitle }) 
                                 const isOut = direction === "OUT";
                                 return (
                                     <tr key={transaction.transactionId} className={TR_ROW}>
-                                        <td className={TD_MUTED}>{formatDate(transaction.createdAt)}</td>
+                                        <td className={TD_MUTED}>{formatBusinessInstantDate(transaction.createdAt, timeZone) || "—"}</td>
                                         <td className={TD_MUTED}>
                                             {formatTransactionType(transaction.transactionType)}
                                         </td>
@@ -136,7 +136,7 @@ function cashSaleLink(row) {
     );
 }
 
-function CashOriginTable({ title, rows, amountClass, linkBuilder }) {
+function CashOriginTable({ title, rows, amountClass, linkBuilder, timeZone }) {
     return (
         <ExpenseTableCard
             sectionTitle={title}
@@ -166,7 +166,7 @@ function CashOriginTable({ title, rows, amountClass, linkBuilder }) {
                         ) : (
                             rows.map((row) => (
                                 <tr key={row.id} className={TR_ROW}>
-                                    <td className={TD_MUTED}>{formatDate(row.date)}</td>
+                                    <td className={TD_MUTED}>{formatBusinessInstantDate(row.date, timeZone) || "—"}</td>
                                     <td className={TD_MUTED}>{row.origin}</td>
                                     <td className={TD_MUTED}>{row.description}</td>
                                     <td className={`px-6 py-4 font-semibold text-sm whitespace-nowrap ${amountClass}`}>
@@ -193,15 +193,18 @@ export default function TransactionKpiDetailModal({
     view,
     transactions = [],
     onViewTransaction,
+    timeZone,
+    summaryPeriod,
 }) {
     const [cashDetail, setCashDetail] = useState(null);
     const [loadingCash, setLoadingCash] = useState(false);
 
     const meta = TRANSACTION_KPI_VIEWS[view] ?? TRANSACTION_KPI_VIEWS.cash;
-    const monthLabel = formatMonthYearLabel(
-        new Date().getMonth() + 1,
-        new Date().getFullYear(),
-    );
+    const { month, year } = summaryPeriod?.month && summaryPeriod?.year
+        ? summaryPeriod
+        : getCurrentMonthYear(timeZone);
+    const monthLabel = formatMonthYearLabel(month, year);
+    const monthKey = `${year}-${String(month).padStart(2, "0")}`;
 
     useEffect(() => {
         if (!isOpen) return;
@@ -245,8 +248,8 @@ export default function TransactionKpiDetailModal({
     }, [isOpen, view]);
 
     const ledgerRows = useMemo(
-        () => filterTransactionsForKpiView(transactions, view),
-        [transactions, view],
+        () => filterTransactionsForKpiView(transactions, view, monthKey, timeZone),
+        [transactions, view, monthKey, timeZone],
     );
 
     const subtitle =
@@ -331,6 +334,7 @@ export default function TransactionKpiDetailModal({
                                         </div>
 
                                         <CashOriginTable
+                                            timeZone={timeZone}
                                             title="Entradas en efectivo"
                                             rows={cashDetail?.payments ?? []}
                                             amountClass="text-emerald-600"
@@ -338,6 +342,7 @@ export default function TransactionKpiDetailModal({
                                         />
 
                                         <CashOriginTable
+                                            timeZone={timeZone}
                                             title="Salidas en efectivo"
                                             rows={cashDetail?.expenses ?? []}
                                             amountClass="text-red-600"
@@ -347,6 +352,7 @@ export default function TransactionKpiDetailModal({
                                 )
                             ) : (
                                 <LedgerMovementsTable
+                                    timeZone={timeZone}
                                     rows={ledgerRows}
                                     loading={false}
                                     onViewTransaction={onViewTransaction}

@@ -126,6 +126,7 @@ export default function PublicSaleReceiptPage() {
                             document={
                                 <SimpleTestPDFContent
                                     sale={pdfData.sale}
+                                    saleDate={receipt.saleDate}
                                     tableProductAndService={pdfData.tableProductAndService}
                                     business={pdfData.business}
                                     customerName={pdfData.customerName}

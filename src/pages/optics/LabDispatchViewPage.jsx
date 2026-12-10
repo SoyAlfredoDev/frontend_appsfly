@@ -4,6 +4,8 @@ import { FaArrowLeft, FaTruck, FaCheckCircle, FaClipboardList } from "react-icon
 import { getLabDispatchById, receiveLabDispatch } from "../../api/labDispatches.js";
 import { useToast } from "../../context/ToastContext.jsx";
 import { useConfirm } from "../../context/ConfirmationContext.jsx";
+import { useAuth } from "../../context/authContext.jsx";
+import { formatBusinessDateTime } from "../../utils/businessTime.js";
 import ExpensePageLayout from "../../components/ui/ExpensePageLayout.jsx";
 import DataErrorPanel from "../../components/ui/DataErrorPanel.tsx";
 import { DetailFieldsSkeleton, TableRowsSkeleton } from "../../components/ui/DataSkeleton.tsx";
@@ -12,6 +14,7 @@ import WorkOrderStatusBadge from "../../components/optics/WorkOrderStatusBadge.j
 import { PRIMARY_BTN } from "../../utils/expenseUiPatterns.js";
 
 export default function LabDispatchViewPage() {
+    const { business } = useAuth();
     const { id } = useParams();
     const toast = useToast();
     const confirm = useConfirm();
@@ -157,7 +160,7 @@ export default function LabDispatchViewPage() {
                         <div className="flex flex-col">
                             <span className="text-xs text-gray-500 uppercase font-bold tracking-wider">Enviado</span>
                             <span className="text-base font-bold text-gray-900">
-                                {dispatch.sentAt ? new Date(dispatch.sentAt).toLocaleString("es-CL") : "—"}
+                                {formatBusinessDateTime(dispatch.sentAt, business) || "—"}
                             </span>
                         </div>
                         <div className="flex flex-col">

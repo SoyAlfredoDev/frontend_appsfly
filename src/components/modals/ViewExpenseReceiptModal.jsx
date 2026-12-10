@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { FaTimes, FaReceipt, FaExclamationCircle } from "react-icons/fa";
 import formatCurrency from "../../utils/formatCurrency.js";
-import formatDate from "../../utils/formatDate.js";
+import { formatBusinessInstantDate } from "../../utils/businessInstantDate";
 import { getPaymentMethodLabel } from "../../utils/monthOptions.js";
 import { useReceiptViewer } from "./useReceiptViewer.js";
 
@@ -63,7 +63,7 @@ function ReceiptContent({ url, description }) {
   );
 }
 
-export default function ViewExpenseReceiptModal({ isOpen, onClose, expense }) {
+export default function ViewExpenseReceiptModal({ isOpen, onClose, expense, timeZone }) {
   useEffect(() => {
     if (!isOpen) return;
 
@@ -139,7 +139,7 @@ export default function ViewExpenseReceiptModal({ isOpen, onClose, expense }) {
                   Fecha
                 </p>
                 <p className="text-sm font-medium text-gray-800">
-                  {formatDate(expense.createdAt)}
+                  {formatBusinessInstantDate(expense.createdAt, timeZone) || "—"}
                 </p>
               </div>
               <div>

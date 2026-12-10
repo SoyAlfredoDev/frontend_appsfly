@@ -5,7 +5,7 @@ import DataErrorPanel from '../../components/ui/DataErrorPanel'
 import { PageDataSkeleton } from '../../components/ui/DataSkeleton'
 import { useAuth } from '../../context/authContext.jsx'
 import formatCurrency from '../../utils/formatCurrency.js'
-import formatDate from '../../utils/formatDate.js'
+import { formatBusinessInstantDate } from '../../utils/businessInstantDate'
 
 type LoadState = { status: 'loading' | 'error' } | { status: 'ready'; data: Receivables }
 
@@ -112,7 +112,9 @@ function ReceivablesContent({ timeZone }: { timeZone: string | undefined }) {
                           .join(' ')}
                       </td>
                       <td className="px-4 py-3">{row.saleNumber ?? '—'}</td>
-                      <td className="px-4 py-3">{formatDate(row.createdAt, timeZone)}</td>
+                      <td className="px-4 py-3">
+                        {formatBusinessInstantDate(row.createdAt, timeZone) || '—'}
+                      </td>
                       <td className="px-4 py-3">{formatCurrency(row.saleTotal)}</td>
                       <td className="px-4 py-3">{formatCurrency(row.saleTotalPayments)}</td>
                       <td className="px-4 py-3 font-semibold">

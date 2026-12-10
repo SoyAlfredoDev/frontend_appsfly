@@ -49,6 +49,7 @@ import { getClosureStatus } from "../../api/dailySales.js";
 import DailyClosureForm, { pendingClosureDays } from "../../components/sales/DailyClosureForm";
 import useTenantPermissions from "../../hooks/useTenantPermissions.js";
 import { resolveBusinessTimezone } from "../../utils/businessTime.js";
+import { formatBusinessInstantDate } from "../../utils/businessInstantDate";
 import { useAbortEffect, isAbortError } from "../../hooks/useAbortEffect.js";
 import { SaleRegisterItems } from "../../components/sales/SaleRegisterItems";
 import "./NewSalePage.css";
@@ -206,7 +207,8 @@ export default function NewSalePage() {
   }, []);
 
   // ── Derived values ──────────────────────────────────
-  const todayDate = new Date().toLocaleDateString("es-CL", {
+  const timeZone = resolveBusinessTimezone(business);
+  const todayDate = formatBusinessInstantDate(new Date(), timeZone, {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -252,7 +254,7 @@ export default function NewSalePage() {
   }, [customerHasPhone, dataSale.saleCustomerId]);
 
   const tryOpenSaleWhatsAppShare = useCallback(
-    async (saleId, saleNumber) => {
+    async ({ saleId, saleNumber, createdAt }) => {
       if (!sendByWhatsApp || !customerHasPhone) return;
       const customerLabel = selectedCustomer
         ? `${selectedCustomer.customerFirstName} ${selectedCustomer.customerLastName}`.trim()
@@ -263,7 +265,7 @@ export default function NewSalePage() {
           customerName: customerLabel,
           businessName: business?.businessName,
           saleNumber,
-          saleDate: new Date().toLocaleDateString("es-CL"),
+          saleDate: formatBusinessInstantDate(createdAt, timeZone),
           documentLabel: SALE_DOCUMENT_LABELS[documentType] || SALE_DOCUMENT_LABELS.RECEIPT,
           total,
           itemCount: dataTable.filter((row) => row.saleDetailProductServiceId).length,
@@ -289,6 +291,7 @@ export default function NewSalePage() {
       customerHasPhone,
       selectedCustomer,
       business?.businessName,
+      timeZone,
       documentType,
       total,
       dataTable,
@@ -772,7 +775,7 @@ export default function NewSalePage() {
                 ? `DTE emitido. Folio ${folio}.`
                 : "Venta registrada y DTE en proceso.") + emailNote,
             );
-            await tryOpenSaleWhatsAppShare(res.dataSale.saleId, res.dataSale.saleNumber);
+            await tryOpenSaleWhatsAppShare(res.dataSale);
           } catch (dteError) {
             toast.error(
               "DTE no emitido",
@@ -795,7 +798,7 @@ export default function NewSalePage() {
                 : "La venta se registró correctamente.",
             );
           }
-          await tryOpenSaleWhatsAppShare(res.dataSale.saleId, res.dataSale.saleNumber);
+          await tryOpenSaleWhatsAppShare(res.dataSale);
         }
         const newId = uuidv4();
         setSaleId(newId);
