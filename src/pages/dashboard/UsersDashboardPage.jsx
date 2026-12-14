@@ -164,7 +164,7 @@ export default function UsersDashboardPage() {
               title="Por Cobrar"
               icon={<FaHandHoldingUsd />}
               value={salePendingAmount}
-              footer="Pendientes de pago · Ver detalle"
+              footer="Saldo de todas las fechas · Ver detalle"
               loading={loading}
               onClick={() => openSalesDetail("pending")}
             />
@@ -196,6 +196,7 @@ export default function UsersDashboardPage() {
         title={salesDetail?.title}
         subtitle={salesDetail?.subtitle}
         filterView={salesDetail?.filterView}
+        onPendingTotal={setSalePendingAmount}
       />
 
       <motion.div variants={itemVariants}>
@@ -281,7 +282,7 @@ const DASHBOARD_SALES_VIEWS = {
   },
   pending: {
     title: "Por cobrar",
-    subtitle: "Ventas del mes con saldo pendiente",
+    subtitle: "Ventas con saldo pendiente de todas las fechas",
     filterView: "pending",
   },
   salesCount: {

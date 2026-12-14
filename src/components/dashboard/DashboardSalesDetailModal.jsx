@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { FaTimes, FaShoppingCart } from "react-icons/fa";
 import { getDashboardSalesView } from "../../api/sale.js";
+import { filterByAge } from "./receivableAge";
+import { getTodayBusinessDate } from "../../utils/businessTime.js";
 import SalesTable from "../sales/SalesTable.jsx";
 
 export default function DashboardSalesDetailModal({
@@ -11,8 +13,12 @@ export default function DashboardSalesDetailModal({
   title,
   subtitle,
   filterView,
+  onPendingTotal,
   timeZone,
 }) {
+  const [failed, setFailed] = useState(false);
+  const [age, setAge] = useState("all");
+  const pending = filterView === "pending";
   const [sales, setSales] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -40,16 +46,22 @@ export default function DashboardSalesDetailModal({
     let cancelled = false;
 
     const loadSales = async () => {
+      setAge("all");
+      setFailed(false);
       setLoading(true);
       setSales([]);
       try {
         const response = await getDashboardSalesView(filterView);
         if (!cancelled) {
-          setSales(Array.isArray(response.data) ? response.data : []);
+          if (!Array.isArray(response.data)) throw new Error("Respuesta inválida");
+          setSales(response.data);
+          if (filterView === "pending") {
+            onPendingTotal?.(response.data.reduce((sum, row) => sum + row.salePendingAmount, 0));
+          }
         }
       } catch (error) {
         console.error("Error loading sales for dashboard detail:", error);
-        if (!cancelled) setSales([]);
+        if (!cancelled) setFailed(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -60,7 +72,7 @@ export default function DashboardSalesDetailModal({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, filterView]);
+  }, [isOpen, filterView, onPendingTotal]);
 
   if (typeof document === "undefined") return null;
 
@@ -118,16 +130,29 @@ export default function DashboardSalesDetailModal({
             </div>
 
             <div className="flex-1 overflow-auto p-4 sm:p-6 bg-slate-50 min-h-0">
+              {pending && !failed && !loading && (
+                <label className="mb-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+                  Antigüedad de la venta
+                  <select className="rounded-lg border bg-white p-2" value={age} onChange={(e) => setAge(e.target.value)}>
+                    <option value="all">Todas las fechas</option>
+                    <option value="recent">Hasta 30 días</option>
+                    <option value="middle">31 a 60 días</option>
+                    <option value="old">Más de 60 días</option>
+                  </select>
+                </label>
+              )}
+              {failed ? <p role="alert">No se pudo cargar el detalle. Vuelve a abrirlo para reintentar.</p> : (
               <SalesTable
-                data={sales}
+                data={pending ? filterByAge(sales, age, timeZone, getTodayBusinessDate(timeZone)) : sales}
                 isLoading={loading}
                 sectionTitle="Detalle de ventas"
                 showNetIncome={filterView === "todayIncome"}
                 timeZone={timeZone}
-                emptyTitle="No hay ventas para este periodo."
+                emptyTitle={pending ? "No hay saldos pendientes para estas fechas." : "No hay ventas para este periodo."}
                 className="shadow-sm"
                 disableAnimation
               />
+              )}
             </div>
 
             <div className="px-6 py-4 border-t border-gray-100 bg-gray-50 flex justify-end shrink-0">
