@@ -20,7 +20,14 @@ const mocks = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('../api/axios.js', () => ({ default: { get: mocks.get } }))
+vi.mock('../api/axios.js', () => ({
+  default: {
+    get: (url: string, config: unknown) =>
+      url === '/store-connection/channels'
+        ? Promise.resolve({ data: { enabled: false } })
+        : mocks.get(url, config),
+  },
+}))
 vi.mock('../context/authContext.jsx', () => ({ useAuth: () => mocks.auth }))
 vi.mock('../context/ToastContext.jsx', () => ({ useToast: () => mocks.toast }))
 vi.mock('../utils/reportExport.jsx', () => ({

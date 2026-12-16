@@ -23,6 +23,7 @@ export type ItemSalesResult = {
   rows: {
     saleId: string
     saleNumber: string | null
+    saleChannel?: string
     createdAt: string
     quantity: number
     amount: number
@@ -39,7 +40,7 @@ export async function searchItemSalesCatalog(query: string, signal: AbortSignal)
 
 export async function fetchItemSalesReport(
   item: ReportItem,
-  period: ItemSalesPeriod,
+  period: ItemSalesPeriod & { channel?: string },
   page: number,
   signal: AbortSignal,
 ) {

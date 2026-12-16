@@ -7,6 +7,7 @@ import {
   countSalesMonthRequest,
 } from "../../api/sale.js";
 import { getTransactionsSummary } from "../../api/transaction.js";
+import {useChannels,breakdown} from "../../components/sales/Channels";
 import { useAuth } from "../../context/authContext.jsx";
 import useTenantPermissions from "../../hooks/useTenantPermissions.js";
 import { getTodayBusinessDate } from "../../utils/businessTime.js";
@@ -29,7 +30,8 @@ import {
 } from "react-icons/fa";
 
 export default function UsersDashboardPage() {
-  const { isSuperAdmin, business } = useAuth();
+  const { isSuperAdmin, business,businessSelected } = useAuth();
+  const channels=useChannels(businessSelected?.userBusinessBusinessId ?? business?.businessId,true);
   const { isTenantAdmin, can } = useTenantPermissions();
 
   const [monthlySales, setMonthlySales] = useState(null);
@@ -138,7 +140,7 @@ export default function UsersDashboardPage() {
           title="Ventas del Día"
           icon={<FaCalendarDay />}
           value={daySales}
-          footer="Ventas realizadas hoy · Ver detalle"
+          footer={breakdown(channels?.day) ?? "Ventas realizadas hoy · Ver detalle"}
           loading={loading}
           onClick={() => openSalesDetail("daySales")}
         />
@@ -154,7 +156,7 @@ export default function UsersDashboardPage() {
           title="Ventas del Mes"
           icon={<FaChartLine />}
           value={monthlySales}
-          footer="Acumulado mensual · Ver detalle"
+          footer={breakdown(channels?.month) ?? "Acumulado mensual · Ver detalle"}
           loading={loading}
           onClick={() => openSalesDetail("monthSales")}
         />
@@ -189,7 +191,7 @@ export default function UsersDashboardPage() {
         />
       </motion.div>
 
-      <DashboardSalesDetailModal
+      <DashboardSalesDetailModal showOrigin={channels?.enabled}
         timeZone={business?.businessTimezone}
         isOpen={Boolean(salesDetail)}
         onClose={closeSalesDetail}

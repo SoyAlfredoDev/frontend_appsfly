@@ -14,7 +14,7 @@ export default function DashboardSalesDetailModal({
   subtitle,
   filterView,
   onPendingTotal,
-  timeZone,
+  timeZone, showOrigin=false,
 }) {
   const [failed, setFailed] = useState(false);
   const [age, setAge] = useState("all");
@@ -142,7 +142,7 @@ export default function DashboardSalesDetailModal({
                 </label>
               )}
               {failed ? <p role="alert">No se pudo cargar el detalle. Vuelve a abrirlo para reintentar.</p> : (
-              <SalesTable
+              <SalesTable showOrigin={showOrigin}
                 data={pending ? filterByAge(sales, age, timeZone, getTodayBusinessDate(timeZone)) : sales}
                 isLoading={loading}
                 sectionTitle="Detalle de ventas"

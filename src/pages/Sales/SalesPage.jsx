@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import {useChannels,ChannelFilter} from "../../components/sales/Channels";
 import { getSales } from "../../api/sale.js";
 import { useNavigate } from "react-router-dom";
 import { FaPlus } from "react-icons/fa";
@@ -23,7 +24,10 @@ export default function SalesPage() {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
   const [deliveryFilter, setDeliveryFilter] = useState(DELIVERY_FILTERS.ALL);
-  const { business } = useAuth();
+  const { business,businessSelected } = useAuth();
+  const channels=useChannels(businessSelected?.userBusinessBusinessId ?? business?.businessId);
+  const [filter,setFilter]=useState("");
+  const channel=channels?.enabled?filter:"";
 
   const deliveryControlEnabled = useMemo(
     () => isDeliveryControlEnabled(business),
@@ -41,7 +45,7 @@ export default function SalesPage() {
         setIsLoading(true);
         const response = await getSales({
           page,
-          limit: 50,
+          limit: 50, ...(channel?{channel}:{}),
           q: debouncedSearch.trim() || undefined,
           deliveryStatus:
             deliveryControlEnabled && deliveryFilter !== DELIVERY_FILTERS.ALL
@@ -62,7 +66,7 @@ export default function SalesPage() {
     return () => {
       cancelled = true;
     };
-  }, [page, debouncedSearch, deliveryFilter, deliveryControlEnabled]);
+  }, [page, debouncedSearch, deliveryFilter, deliveryControlEnabled,channel]);
 
   const filteredSales = useMemo(() => {
     // Delivery already filtered server-side when enabled; keep client fallback for safety
@@ -89,7 +93,8 @@ export default function SalesPage() {
         </div>
       }
     >
-      <SalesTable
+      {channels?.enabled && <div className="mb-3"><ChannelFilter value={channel} onChange={value=>{setFilter(value);setPage(1)}} /></div>}
+      <SalesTable showOrigin={channels?.enabled}
         data={filteredSales}
         timeZone={business?.businessTimezone}
         isLoading={isLoading}

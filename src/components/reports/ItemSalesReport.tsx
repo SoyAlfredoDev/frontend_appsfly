@@ -1,3 +1,4 @@
+import { ChannelFilter } from '../sales/Channels'
 import { isAxiosError } from 'axios'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { FaEye } from 'react-icons/fa'
@@ -159,10 +160,12 @@ function ItemCatalogPicker({
 }
 
 function ItemSalesResults({
+  showOrigin,
   report,
   loading,
   onPageChange,
 }: {
+  showOrigin: boolean
   report: ItemSalesResult
   loading: boolean
   onPageChange: (page: number) => void
@@ -209,6 +212,11 @@ function ItemSalesResults({
                   <th scope="col" className="px-3 py-2">
                     Venta
                   </th>
+                  {showOrigin && (
+                    <th scope="col" className="px-3 py-2">
+                      Origen
+                    </th>
+                  )}
                   <th scope="col" className="px-3 py-2">
                     Fecha
                   </th>
@@ -231,6 +239,9 @@ function ItemSalesResults({
                         {row.saleNumber || row.saleId}
                       </Link>
                     </td>
+                    {showOrigin && (
+                      <td className="px-3 py-2">{row.saleChannel === 'WEB' ? 'Web' : 'Física'}</td>
+                    )}
                     <td className="whitespace-nowrap px-3 py-2">
                       {saleDate.format(new Date(row.createdAt))}
                     </td>
@@ -283,7 +294,14 @@ function ItemSalesResults({
   )
 }
 
-export default function ItemSalesReport({ defaults }: { defaults: ItemSalesPeriod }) {
+export default function ItemSalesReport({
+  defaults,
+  showOrigin = false,
+}: {
+  defaults: ItemSalesPeriod
+  showOrigin?: boolean
+}) {
+  const [channel, setChannel] = useState('')
   const [period, setPeriod] = useState(defaults)
   const [item, setItem] = useState<ReportItem | null>(null)
   const [report, setReport] = useState<ItemSalesResult>()
@@ -315,7 +333,12 @@ export default function ItemSalesReport({ defaults }: { defaults: ItemSalesPerio
     setError('')
     setLoading(true)
     try {
-      const result = await fetchItemSalesReport(item, period, page, controller.signal)
+      const result = await fetchItemSalesReport(
+        item,
+        showOrigin && channel ? { ...period, channel } : period,
+        page,
+        controller.signal,
+      )
       if (!controller.signal.aborted) setReport(result)
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -338,6 +361,15 @@ export default function ItemSalesReport({ defaults }: { defaults: ItemSalesPerio
     <div className="space-y-4">
       <form onSubmit={submit} className="space-y-4">
         <fieldset disabled={loading} className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+          {showOrigin && (
+            <ChannelFilter
+              value={channel}
+              onChange={(value) => {
+                setChannel(value)
+                clearReport()
+              }}
+            />
+          )}
           <div className="min-w-0">
             <label htmlFor="item-sales-from" className={labelClass}>
               Fecha de inicio
@@ -392,6 +424,7 @@ export default function ItemSalesReport({ defaults }: { defaults: ItemSalesPerio
       )}
       {report && (
         <ItemSalesResults
+          showOrigin={showOrigin}
           report={report}
           loading={loading}
           onPageChange={(page) => void loadPage(page)}

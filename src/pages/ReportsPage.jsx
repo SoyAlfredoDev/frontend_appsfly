@@ -22,6 +22,7 @@ import {
     CustomerPurchasesPreview,
 } from "../components/reports/CustomerPurchasesReport";
 import ItemSalesReport from "../components/reports/ItemSalesReport";
+import {useChannels,ChannelFilter} from "../components/sales/Channels";
 import { useAuth } from "../context/authContext.jsx";
 import {
     KPI_CARD,
@@ -158,18 +159,19 @@ function validateReportParams(reportId, params) {
 }
 
 function buildRequestParams(reportId, params) {
+    const origin=params.channel?{channel:params.channel}:{};
     if (reportId === "monthly-sales") {
         const { month, year } = parseMonthYearKey(params.period);
-        return { month, year };
+        return { month, year,...origin };
     }
     if (reportId === "yearly-sales") {
-        return { year: params.year };
+        return { year: params.year,...origin };
     }
     if (reportId === "sales-by-seller") {
         return {
             startDate: params.startDate,
             endDate: params.endDate,
-            ...(params.sellerId ? { sellerId: params.sellerId } : {}),
+            ...origin,...(params.sellerId ? { sellerId: params.sellerId } : {}),
         };
     }
     if (reportId === "work-orders") {
@@ -198,7 +200,7 @@ function paramsSignature(reportId, params) {
     return JSON.stringify(buildRequestParams(reportId, params));
 }
 
-function ReportPreviewTable({ reportData, timeZone }) {
+function ReportPreviewTable({ reportData, timeZone,showOrigin }) {
     if (!reportData.rows?.length) {
         return (
             <div className="px-6 py-12 text-center text-sm text-slate-500">
@@ -213,7 +215,7 @@ function ReportPreviewTable({ reportData, timeZone }) {
                 <thead className={THEAD}>
                     <tr>
                         <th className={TH}>Fecha</th>
-                        <th className={TH}>N° venta</th>
+                        <th className={TH}>N° venta</th>{showOrigin && <th className={TH}>Origen</th>}
                         <th className={TH}>Cliente</th>
                         <th className={TH}>Total</th>
                         <th className={TH}>Abonado</th>
@@ -223,7 +225,7 @@ function ReportPreviewTable({ reportData, timeZone }) {
                     {reportData.rows.map((row) => (
                         <tr key={row.id} className={TR_ROW}>
                             <td className={TD}>{formatBusinessInstantDate(row.date, timeZone) || "—"}</td>
-                            <td className={TD}>{row.number ?? "—"}</td>
+                            <td className={TD}>{row.number ?? "—"}</td>{showOrigin && <td className={TD}>{row.saleChannel==="WEB"?"Web":"Física"}</td>}
                             <td className={TD}>{row.customer || "—"}</td>
                             <td className={TD_AMOUNT}>{formatCurrency(row.total)}</td>
                             <td className={TD}>{formatCurrency(row.paid)}</td>
@@ -267,7 +269,7 @@ function ReportPreviewTable({ reportData, timeZone }) {
                 <thead className={THEAD}>
                     <tr>
                         <th className={TH}>Fecha</th>
-                        <th className={TH}>N° venta</th>
+                        <th className={TH}>N° venta</th>{showOrigin && <th className={TH}>Origen</th>}
                         <th className={TH}>Cliente</th>
                         <th className={TH}>Total</th>
                         <th className={TH}>Abonado</th>
@@ -278,7 +280,7 @@ function ReportPreviewTable({ reportData, timeZone }) {
                     {reportData.rows.map((row) => (
                         <tr key={row.id} className={TR_ROW}>
                             <td className={TD}>{formatBusinessInstantDate(row.date, timeZone) || "—"}</td>
-                            <td className={TD}>{row.number ?? "—"}</td>
+                            <td className={TD}>{row.number ?? "—"}</td>{showOrigin && <td className={TD}>{row.saleChannel==="WEB"?"Web":"Física"}</td>}
                             <td className={TD}>{row.customer || "—"}</td>
                             <td className={TD_AMOUNT}>{formatCurrency(row.total)}</td>
                             <td className={TD}>{formatCurrency(row.paid)}</td>
@@ -406,6 +408,7 @@ export default function ReportsPage() {
         [isOptics],
     );
     const businessId = businessSelected?.userBusinessBusinessId;
+    const channels=useChannels(businessId ?? business?.businessId);
     const businessTimezone = resolveBusinessTimezone(business);
     const monthOptions = useMemo(
         () => generateMonthOptions(36, businessTimezone),
@@ -830,11 +833,12 @@ export default function ReportsPage() {
 
                             {isItemSales ? (
                                 <div className="card-body">
-                                    <ItemSalesReport key={businessId} defaults={inventoryDefaults} />
+                                    <ItemSalesReport showOrigin={channels?.enabled} key={businessId} defaults={inventoryDefaults} />
                                 </div>
                             ) : (
                             <div className="card-body space-y-6">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    {channels?.enabled && ["monthly-sales","yearly-sales","sales-by-seller"].includes(activeReport) && <ChannelFilter value={params.channel??""} onChange={channel=>{setParams(prev=>({...prev,channel}));clearPreview()}}/>}
                                     {activeReport === "monthly-sales" && (
                                         <div>
                                             <label
@@ -1417,7 +1421,7 @@ export default function ReportsPage() {
                                         </p>
                                     </div>
                                     <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
-                                        <ReportPreviewTable reportData={reportData} timeZone={businessTimezone} />
+                                        <ReportPreviewTable showOrigin={channels?.enabled} reportData={reportData} timeZone={businessTimezone} />
                                     </div>
                                 </div>
                             </div>

@@ -175,7 +175,7 @@ export default function SalesTable({
   emptyHint,
   showSearch = true,
   showDeliveryColumn = false,
-  showNetIncome = false,
+  showNetIncome = false, showOrigin=false,
   timeZone = DEFAULT_BUSINESS_TIMEZONE,
   deliveryFilter = "all",
   onDeliveryFilterChange,
@@ -193,8 +193,12 @@ export default function SalesTable({
   const globalFilter = isServerSearch ? (searchValue ?? "") : localFilter;
   const setGlobalFilter = isServerSearch ? onSearchChange : setLocalFilter;
   const columns = useMemo(
-    () => buildSalesColumns(navigate, showDeliveryColumn, showNetIncome, timeZone),
-    [navigate, showDeliveryColumn, showNetIncome, timeZone],
+    () => {
+      const result=buildSalesColumns(navigate,showDeliveryColumn,showNetIncome,timeZone);
+      if(showOrigin)result.splice(2,0,{header:"Origen",accessorFn:row=>row.saleChannel==="WEB"?"Web":"Física"});
+      return result;
+    },
+    [navigate, showDeliveryColumn, showNetIncome, timeZone,showOrigin],
   );
 
   const table = useReactTable({
